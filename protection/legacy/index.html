@@ -36,6 +36,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-siz
 .ba{background:#fff8e6;color:#946c00}
 .br{background:#fdeaea;color:#c0392b}
 .bb{background:#e8f0fe;color:#1a56a0}
+.bi{background:#efeafa;color:#65429a;white-space:nowrap}
+.bai{background:#e4f3ef;color:#176b55;white-space:nowrap}
+.company-note{font-size:13px;line-height:1.5;color:#596b7b;margin-top:7px}
 .ins{display:flex;align-items:flex-start;gap:7px;padding:8px 10px;border-radius:8px;margin-bottom:5px;font-size:11px;line-height:1.5}
 .ins i{font-size:15px;flex-shrink:0;margin-top:1px}
 .ins.g{background:#e6f4ee}.ins.a{background:#fff8e6}.ins.r{background:#fdeaea}.ins.b{background:#e8f0fe}
@@ -176,7 +179,7 @@ tr:last-child td{border-bottom:none}
       <div class="sh">Добавить продажу</div>
       <div style="font-size:11px;color:#888;margin-bottom:8px;font-weight:500;text-transform:uppercase;letter-spacing:.04em">Клиент</div>
       <div class="fgrid" style="margin-bottom:0">
-        <div class="fl"><label>Компания (КТ / АС)</label><select id="s-company"><option>КТ</option><option>АС</option></select></div>
+        <div class="fl"><label>Компания</label><select id="s-company"><option>КТ</option><option>АС</option><option>Три-С</option><option>АС-Три-С</option></select><p class="company-note">Три-С — без учёта в обороте. АС-Три-С — с учётом в обороте.</p></div>
         <div class="fl"><label>Клиент (компания/ИП)</label><input type="text" id="s-client" placeholder="ООО / ИП / ФИО"></div>
         <div class="fl"><label>Имя контакта</label><input type="text" id="s-contact-name" placeholder="Имя менеджера/владельца"></div>
         <div class="fl"><label>Телефон</label><input type="text" id="s-contact-phone" placeholder="+7..."></div>
@@ -270,7 +273,7 @@ tr:last-child td{border-bottom:none}
     <div class="card">
       <div class="sh">Все продажи</div>
       <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
-        <select id="filter-company" onchange="renderAllSales()" style="font-size:12px;padding:5px 8px;border:1px solid #ddd;border-radius:8px;background:#fff"><option value="">КТ + АС</option><option>КТ</option><option>АС</option></select>
+        <select id="filter-company" onchange="renderAllSales()" style="font-size:12px;padding:5px 8px;border:1px solid #ddd;border-radius:8px;background:#fff"><option value="">Все компании</option><option>КТ</option><option>АС</option><option>Три-С</option><option>АС-Три-С</option></select>
         <select id="filter-mgr" onchange="renderAllSales()" style="font-size:12px;padding:5px 8px;border:1px solid #ddd;border-radius:8px;background:#fff"><option value="">Все менеджеры</option></select>
         <div style="position:relative;display:inline-block" id="type-filter-wrap">
           <button onclick="toggleTypeFilter(event)" id="type-filter-btn" style="font-size:12px;padding:5px 8px;border:1px solid #ddd;border-radius:8px;background:#fff;cursor:pointer;display:flex;align-items:center;gap:4px"><span id="type-filter-label">Любой тип</span> <span style="font-size:9px">▾</span></button>
@@ -353,7 +356,7 @@ tr:last-child td{border-bottom:none}
       <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
         <input type="text" id="client-search-tech" placeholder="Поиск по технике..." oninput="renderClientSearch()" style="flex:1;min-width:160px;font-size:13px;padding:8px 10px;border:1px solid #ddd;border-radius:8px">
         <select id="client-search-mgr" onchange="renderClientSearch()" style="font-size:12px;padding:8px 10px;border:1px solid #ddd;border-radius:8px;background:#fff"><option value="">Все менеджеры</option></select>
-        <select id="client-search-company" onchange="renderClientSearch()" style="font-size:12px;padding:8px 10px;border:1px solid #ddd;border-radius:8px;background:#fff"><option value="">КТ + АС</option><option>КТ</option><option>АС</option></select>
+        <select id="client-search-company" onchange="renderClientSearch()" style="font-size:12px;padding:8px 10px;border:1px solid #ddd;border-radius:8px;background:#fff"><option value="">Все компании</option><option>КТ</option><option>АС</option><option>Три-С</option><option>АС-Три-С</option></select>
       </div>
       <div id="client-search-results"></div>
     </div>
@@ -403,7 +406,7 @@ tr:last-child td{border-bottom:none}
       <button class="modal-close" onclick="closeEditModal()">×</button>
     </div>
     <div class="fgrid">
-      <div class="fl"><label>Компания</label><select id="e-company"><option>КТ</option><option>АС</option></select></div>
+      <div class="fl"><label>Компания</label><select id="e-company"><option>КТ</option><option>АС</option><option>Три-С</option><option>АС-Три-С</option></select><p class="company-note">Три-С — без учёта в обороте. АС-Три-С — с учётом в обороте.</p></div>
       <div class="fl"><label>Клиент</label><input type="text" id="e-client" placeholder="ООО / ИП / ФИО"></div>
       <div class="fl"><label>Имя контакта</label><input type="text" id="e-contact-name" placeholder="Имя менеджера/владельца"></div>
       <div class="fl"><label>Телефон</label><input type="text" id="e-contact-phone" placeholder="+7..."></div>
@@ -551,6 +554,17 @@ function fmt(n) {
 function today() { return new Date().toISOString().split('T')[0]; }
 function fmtDate(d) { if (!d) return ''; const p = d.split('-'); return p[2] + '.' + p[1]; }
 function mgrById(id) { return MANAGERS.find(m => m.id === id); }
+const SALE_COMPANIES = ['КТ','АС','Три-С','АС-Три-С'];
+function saleCompany(s) { return s.company === 'БМ' ? 'КТ' : s.company || 'КТ'; }
+function countsInTurnover(s) { return s.type !== 'АВ' && saleCompany(s) !== 'Три-С'; }
+function saleTurnover(s) { return countsInTurnover(s) ? Number(s.sum || 0) : 0; }
+function companyBadge(s) {
+  const company = saleCompany(s);
+  const label = String(company).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const cls = {'КТ':'bb','АС':'ba','Три-С':'bi','АС-Три-С':'bai'}[company] || 'bb';
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
 function currentMonth() {
   const el = document.getElementById('month-filter');
   return el ? el.value : today().slice(0,7);
@@ -623,7 +637,7 @@ function calcKpd(id, month) {
   const sales = allClosed.filter(s => s.type !== 'АВ');
   const salesAV = allClosed.filter(s => s.type === 'АВ');
   const act = filterByMonth(db.activity.filter(a => a.mgr === id), 'date', m);
-  const rev = sales.reduce((s,x) => s + Number(x.sum||0), 0);
+  const rev = sales.reduce((s,x) => s + saleTurnover(x), 0);
   const margin = sales.reduce((s,x) => s + Number(x.margin||0), 0);
   const marginAV = salesAV.reduce((s,x) => s + Number(x.margin||0), 0);
   const cntAV = salesAV.length;
@@ -934,7 +948,7 @@ function renderMySales(id) {
     const sc = s.status === 'Закрыта' ? 'bg' : (s.status === 'В работе' || s.status === 'Аванс получен') ? 'ba' : 'br';
     const tc = s.type === 'Лизинг' ? 'bb' : s.type === 'Безнал' ? 'bg' : s.type === 'АВ' ? 'ba' : '';
     const bonusCell = s.status === 'Закрыта' && s.bonus > 0 ? `<span class="badge bg">+₽${fmt(s.bonus)}${s.bonusComm?' · '+s.bonusComm:''}</span>` : '';
-    const compBadge = s.company === 'АС' ? '<span class="badge ba">АС</span>' : '<span class="badge bb">КТ</span>';
+    const compBadge = companyBadge(s);
     rows += `<tr><td>${fmtDate(s.date)}</td><td>${s.shipDate ? fmtDate(s.shipDate) : (s.status==='Закрыта' ? '<span style="color:#c0392b;font-weight:500" title="Укажите дату отгрузки!">⚠️</span>' : '—')}</td><td>${compBadge}</td><td>${s.client||''}</td><td>${s.tech||''}</td><td>₽${fmt(s.sum||0)}</td><td>₽${fmt(s.margin||0)}</td><td><span class="badge ${tc}">${s.type||''}</span></td><td><span class="badge ${sc}">${s.status||''}</span></td><td>${bonusCell}</td><td><button class="btn-edit" onclick="openEditModal('${saleHandle(s)}')">✏️</button></td></tr>`;
   });
   tb.innerHTML = rows;
@@ -1022,7 +1036,7 @@ function renderMyClientSearch() {
       <tbody>` +
       sales.map(s => {
         const idx = db.sales.indexOf(s);
-        const cBadge = s.company === 'АС' ? '<span class="badge ba">АС</span>' : '<span class="badge bb">КТ</span>';
+        const cBadge = companyBadge(s);
         const sc = s.status === 'Закрыта' ? 'bg' : (s.status === 'В работе' || s.status === 'Аванс получен') ? 'ba' : 'br';
         const contact = [s.contactName, s.contactPhone].filter(Boolean).join(' · ');
         return `<tr>
@@ -1150,7 +1164,7 @@ function renderBossMetrics() {
   const closed = filterSalesByMonth(db.sales.filter(s => s.status === 'Закрыта'), m);
   const closedSales = closed.filter(x => x.type !== 'АВ');
   const closedAV = closed.filter(x => x.type === 'АВ');
-  const totalRev  = closedSales.reduce((s,x) => s + Number(x.sum||0), 0);
+  const totalRev  = closedSales.reduce((s,x) => s + saleTurnover(x), 0);
   const totalMarg = closedSales.reduce((s,x) => s + Number(x.margin||0), 0);
   const totalMargAV = closedAV.reduce((s,x) => s + Number(x.margin||0), 0);
   const totalCnt  = closedSales.length;
@@ -1188,6 +1202,12 @@ function renderBossMetrics() {
     <div class="m" onclick="showMarginDeals(null)" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(totalMarg)}</div><div class="m-l">Маржа (всего)</div><div class="m-s" style="color:#378ADD">${marginPct !== null ? 'план '+marginPct+'% · ' : ''}↗ нажмите</div></div>
     <div class="m" onclick="showMarginDeals('КТ')" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(bmMarg)}</div><div class="m-l">Маржа КТ</div><div class="m-s" style="color:#378ADD">${bmCnt} прод. · ↗ нажмите</div></div>
     <div class="m" onclick="showMarginDeals('АС')" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(asMarg)}</div><div class="m-l">Маржа АС</div><div class="m-s" style="color:#378ADD">${asCnt} прод. · ↗ нажмите</div></div>
+    ${['Три-С','АС-Три-С'].map(company => {
+      const deals = closedSales.filter(s => saleCompany(s) === company);
+      if (!deals.length) return '';
+      const margin = deals.reduce((n,s) => n + Number(s.margin||0), 0);
+      return `<button type="button" class="m" onclick="showMarginDeals('${company}')" style="font:inherit;color:inherit;cursor:pointer;border:1px solid #e0e0e0"><div class="m-v">₽${fmt(margin)}</div><div class="m-l">Маржа ${company}</div><div class="m-s">${deals.length} прод.</div></button>`;
+    }).join('')}
     <div class="m" onclick="showAVDeals()" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(totalMargAV)}</div><div class="m-l">АВ</div><div class="m-s" style="color:#378ADD">↗ нажмите</div></div>
     <div class="m" onclick="showBonusDeals(null)" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(totalBonus)}</div><div class="m-l">Бонусы всего</div><div class="m-s" style="color:#378ADD">↗ нажмите</div></div>
     <div class="m" onclick="showBonusDeals('first')" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(bonusFirstHalf)}</div><div class="m-l">К выплате до 15</div><div class="m-s" style="color:#378ADD">↗ нажмите</div></div>
@@ -1421,7 +1441,7 @@ function exportSalesToExcel() {
   const statF   = document.getElementById('filter-status').value;
   const m = currentMonth();
   let sales = filterSalesByMonth(db.sales, m);
-  if (compF) sales = sales.filter(s => (s.company||'КТ') === compF);
+  if (compF) sales = sales.filter(s => saleCompany(s) === compF);
   if (mgrF)  sales = sales.filter(s => s.mgr === mgrF);
   if (typeCBs.length) sales = sales.filter(s => typeCBs.includes(s.type));
   if (statF) sales = sales.filter(s => s.status === statF);
@@ -1434,13 +1454,14 @@ function exportSalesToExcel() {
     return {
       'Дата': s.date || '',
       'Отгрузка': s.shipDate || '',
-      'Компания': s.company || 'КТ',
+      'Компания': saleCompany(s),
       'Менеджер': mgr ? mgr.name : s.mgr,
       'Клиент': s.client || '',
       'Контакт': s.contactName || '',
       'Телефон': s.contactPhone || '',
       'Техника': s.tech || '',
       'Сумма': s.sum || 0,
+      'В оборот': s.status === 'Закрыта' ? saleTurnover(s) : 0,
       'Покупка': s.purchase || 0,
       'Расходы': s.expense || 0,
       'Расшифровка расходов': s.expenseDesc || '',
@@ -1470,7 +1491,7 @@ function renderAllSales() {
   const statF   = document.getElementById('filter-status').value;
   const m = currentMonth();
   let sales = filterSalesByMonth(db.sales, m);
-  if (compF) sales = sales.filter(s => (s.company||'КТ') === compF);
+  if (compF) sales = sales.filter(s => saleCompany(s) === compF);
   if (mgrF)  sales = sales.filter(s => s.mgr === mgrF);
   if (typeCBs.length) sales = sales.filter(s => typeCBs.includes(s.type));
   if (statF) sales = sales.filter(s => s.status === statF);
@@ -1484,7 +1505,7 @@ function renderAllSales() {
     const sc = s.status === 'Закрыта' ? 'bg' : (s.status === 'В работе' || s.status === 'Аванс получен') ? 'ba' : 'br';
     const tc = s.type === 'Лизинг' ? 'bb' : s.type === 'Безнал' ? 'bg' : s.type === 'АВ' ? 'ba' : '';
     const bCell = s.status === 'Закрыта' && s.bonus > 0 ? `<span class="badge bg">+₽${fmt(s.bonus)}</span>` : '';
-    const cBadge = s.company === 'АС' ? '<span class="badge ba">АС</span>' : '<span class="badge bb">КТ</span>';
+    const cBadge = companyBadge(s);
     return `<tr>
       <td>${fmtDate(s.date)}</td>
       <td>${s.shipDate ? fmtDate(s.shipDate) : (s.status==='Закрыта' ? '<span style="color:#c0392b;font-weight:500" title="Дата отгрузки не указана!">⚠️</span>' : '—')}</td>
@@ -1501,13 +1522,15 @@ function renderAllSales() {
     </tr>`;
   }).join('');
   const closed = sales.filter(s => s.status === 'Закрыта');
-  const totalRev  = closed.reduce((s,x) => s + Number(x.sum||0), 0);
+  const totalRev  = closed.reduce((s,x) => s + saleTurnover(x), 0);
   const totalMarg = closed.reduce((s,x) => s + Number(x.margin||0), 0);
-  const bmMarg = closed.filter(x=>(x.company||'КТ')==='КТ').reduce((s,x)=>s+Number(x.margin||0),0);
-  const asMarg = closed.filter(x=>x.company==='АС').reduce((s,x)=>s+Number(x.margin||0),0);
-  const bmCnt = closed.filter(x=>(x.company||'КТ')==='КТ').length;
-  const asCnt = closed.filter(x=>x.company==='АС').length;
-  tot.innerHTML = `Закрытых: ${closed.length} · Оборот: ₽${fmt(totalRev)} · Маржа: ₽${fmt(totalMarg)} &nbsp;|&nbsp; <span class="badge bb">КТ</span> ${bmCnt} прод. ₽${fmt(bmMarg)} &nbsp; <span class="badge ba">АС</span> ${asCnt} прод. ₽${fmt(asMarg)}`;
+  const byCompany = SALE_COMPANIES.map(company => {
+    const deals = closed.filter(s => saleCompany(s) === company);
+    if (!deals.length) return '';
+    const margin = deals.reduce((n,s) => n + Number(s.margin||0), 0);
+    return `${companyBadge({company})} ${deals.length} прод. ₽${fmt(margin)}`;
+  }).filter(Boolean).join(' &nbsp; ');
+  tot.innerHTML = `Закрытых: ${closed.length} · Оборот: ₽${fmt(totalRev)} · Маржа: ₽${fmt(totalMarg)}${byCompany ? ' &nbsp;|&nbsp; '+byCompany : ''}`;
 }
 
 function renderActivity() {
@@ -1608,7 +1631,7 @@ function renderClientSearch() {
   let sales = db.sales.filter(s => s.client || s.tech);
   if (techQ) sales = sales.filter(s => (s.tech||'').toLowerCase().includes(techQ));
   if (mgrF) sales = sales.filter(s => s.mgr === mgrF);
-  if (compF) sales = sales.filter(s => (s.company||'КТ') === compF);
+  if (compF) sales = sales.filter(s => saleCompany(s) === compF);
 
   if (!techQ) {
     resultsEl.innerHTML = '<div class="empty">Введите название техники для поиска (например "самосвал")</div>';
@@ -1638,7 +1661,7 @@ function renderClientSearch() {
       sales.map(s => {
         const idx = db.sales.indexOf(s);
         const mgr = mgrById(s.mgr);
-        const cBadge = s.company === 'АС' ? '<span class="badge ba">АС</span>' : '<span class="badge bb">КТ</span>';
+        const cBadge = companyBadge(s);
         const sc = s.status === 'Закрыта' ? 'bg' : (s.status === 'В работе' || s.status === 'Аванс получен') ? 'ba' : 'br';
         const contact = [s.contactName, s.contactPhone].filter(Boolean).join(' · ');
         return `<tr>
@@ -1727,7 +1750,7 @@ function showNoShipDate() {
     deals.map(s => {
       const idx = db.sales.indexOf(s);
       const mgr = mgrById(s.mgr);
-      const cBadge = s.company === 'АС' ? '<span class="badge ba">АС</span>' : '<span class="badge bb">КТ</span>';
+      const cBadge = companyBadge(s);
       return `<tr style="background:#fff9f9">
         <td>${fmtDate(s.date)}</td>
         <td>${cBadge}</td>
@@ -1746,7 +1769,7 @@ function showMarginDeals(company) {
   openDealsView = null;
   const m = currentMonth();
   let deals = filterSalesByMonth(db.sales.filter(s => s.status === 'Закрыта' && s.type !== 'АВ'), m);
-  if (company) deals = deals.filter(s => (s.company||'КТ') === company);
+  if (company) deals = deals.filter(s => saleCompany(s) === company);
   deals.sort((a,b) => (b.shipDate||'').localeCompare(a.shipDate||''));
   const title = company ? `Маржа ${company} — сделки` : 'Маржа (всего) — сделки';
   document.getElementById('open-deals-modal').querySelector('.modal-title span').textContent = title;
@@ -1771,7 +1794,7 @@ function showMarginDeals(company) {
       deals.map(s => {
         const idx = db.sales.indexOf(s);
         const mgr = mgrById(s.mgr);
-        const cBadge = s.company === 'АС' ? '<span class="badge ba">АС</span>' : '<span class="badge bb">КТ</span>';
+        const cBadge = companyBadge(s);
         return `<tr>
           <td>${s.shipDate ? fmtDate(s.shipDate) : 'Не указана'}</td>
           <td>${cBadge}</td>
@@ -1814,7 +1837,7 @@ function showAVDeals() {
       deals.map(s => {
         const idx = db.sales.indexOf(s);
         const mgr = mgrById(s.mgr);
-        const cBadge = s.company === 'АС' ? '<span class="badge ba">АС</span>' : '<span class="badge bb">КТ</span>';
+        const cBadge = companyBadge(s);
         return `<tr>
           <td>${fmtDate(s.date)}</td>
           <td>${cBadge}</td>
@@ -1864,7 +1887,7 @@ function showBonusDeals(half) {
       deals.map(s => {
         const idx = db.sales.indexOf(s);
         const mgr = mgrById(s.mgr);
-        const cBadge = s.company === 'АС' ? '<span class="badge ba">АС</span>' : '<span class="badge bb">КТ</span>';
+        const cBadge = companyBadge(s);
         return `<tr>
           <td>${fmtDate(s.shipDate||s.date)}</td>
           <td>${cBadge}</td>
@@ -1957,7 +1980,7 @@ function showStaleDeals() {
     deals.map(s => {
       const idx = db.sales.indexOf(s);
       const mgr = mgrById(s.mgr);
-      const cBadge = s.company === 'АС' ? '<span class="badge ba">АС</span>' : '<span class="badge bb">КТ</span>';
+      const cBadge = companyBadge(s);
       const days = Math.floor((Date.now() - saleStatusTime(s)) / 86400000);
       return `<tr style="background:#fff9f9">
         <td>${new Date(saleStatusTime(s)).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit'})}</td>
@@ -2000,7 +2023,7 @@ function showInvestorDeals() {
       deals.map(s => {
         const idx = db.sales.indexOf(s);
         const mgr = mgrById(s.mgr);
-        const cBadge = s.company === 'АС' ? '<span class="badge ba">АС</span>' : '<span class="badge bb">КТ</span>';
+        const cBadge = companyBadge(s);
         return `<tr>
           <td>${fmtDate(saleDate(s))}</td>
           <td>${cBadge}</td>
@@ -2042,7 +2065,7 @@ function showOpenDeals() {
       deals.map(s => {
         const idx = db.sales.indexOf(s);
         const mgr = mgrById(s.mgr);
-        const cBadge = s.company === 'АС' ? '<span class="badge ba">АС</span>' : '<span class="badge bb">КТ</span>';
+        const cBadge = companyBadge(s);
         const sc = s.status === 'Аванс получен' ? 'ba' : 'bb';
         return `<tr>
           <td>${fmtDate(s.date)}</td>

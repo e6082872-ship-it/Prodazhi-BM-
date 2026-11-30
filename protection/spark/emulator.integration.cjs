@@ -122,6 +122,18 @@ async function main(){
  const droppedTime=makeUpdates(statusState.profiles,statusState.claims,[{profile:'ilya',kind:'sales',id:'sale1',before:statusPayload,after:{...statusPayload,sum:statusPayload.sum+1}}],{uid:'ilya',profile:'ilya'},'drop_status_time',sdk.serverTimestamp());delete droppedTime[statusPath].payload.statusChangedAt;delete droppedTime['spark/teamView/sales/ilya/sale1'].statusChangedAt;await assert.rejects(()=>put('ilya',droppedTime));
  const stableTime=structuredClone(statusPayload);stableTime.comm='non-status edit';await statusStore.save({id:'status_unchanged',action:'save',before:(await statusStore.read()).data,after:{...(await statusStore.read()).data,sales:[stableTime]}});statusRecord=await get('ilya','spark/profiles/ilya/sales/sale1');assert.equal(statusRecord.versions[statusRecord.head].payload.statusChangedAt,statusPayload.statusChangedAt);statusStore.close();
  console.log('PASS server status time resets on progress, survives lost-response retry, stays fixed on other edits, and cannot be forged or removed');
+ const companyStore=createStore(sdk,clients.ilya,{profile:'ilya',uid:'ilya'});
+ const originalCompanyRecord=(await admin.ref('spark/profiles/ilya/sales/sale1').get()).val();
+ const originalCompanyPayload=originalCompanyRecord.versions[originalCompanyRecord.head].payload;
+ for(const company of ['Три-С','АС-Три-С']){
+  const before=(await companyStore.read()).data,after=structuredClone(before);after.sales[0].company=company;
+  await companyStore.save({id:company==='Три-С'?'company_tri_s':'company_as_tri_s',action:'save',before,after});
+  const record=await get('ilya','spark/profiles/ilya/sales/sale1'),payload=record.versions[record.head].payload;
+  assert.equal(payload.company,company);assert.deepEqual({...payload,company:undefined},{...originalCompanyPayload,company:undefined});
+  assert.equal((await get('artg','spark/teamView/sales/ilya/sale1')).company,company);
+  for(const [version,data]of Object.entries(originalCompanyRecord.versions))assert.deepEqual(record.versions[version],data);
+ }
+ companyStore.close();console.log('PASS both investor company labels save atomically to private history and shared finance; all other fields and old versions preserved');
  await admin.ref('spark/access/ilya/enabled').set(false);await assert.rejects(()=>get('ilya','spark/profiles/ilya'));await assert.rejects(()=>get('ilya','spark/teamView'));
  console.log('PASS revoked account loses access');
  await Promise.all(apps.map(deleteApp));

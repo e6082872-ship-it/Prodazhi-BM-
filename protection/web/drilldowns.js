@@ -8,6 +8,7 @@ function managerMetricDetails(data,id,kind,month){
   let records,field,activity=false,allPeriods=false,money=true;
   if(['sales','revenue','margin'].includes(kind)){
     records=closed.filter(s=>s.type!=='АВ');field=kind==='margin'?'margin':'sum';money=kind!=='sales';
+    if(kind==='revenue')records=records.filter(countsInTurnover);
   }else if(kind==='av'||kind==='avCount'){
     records=closed.filter(s=>s.type==='АВ');field='margin';money=kind!=='avCount';
   }else if(kind==='bonus'){
@@ -25,7 +26,7 @@ function managerMetricDetails(data,id,kind,month){
   }
   records=[...records].sort((a,b)=>saleDate(b).localeCompare(saleDate(a)));
   const total=money?records.reduce((n,s)=>n+Number(s[field]||0),0):records.length;
-  return {id,kind,month,title:managerMetricLabels[kind],records,total,activity,money,allPeriods,field};
+  return {id,kind,month,title:managerMetricLabels[kind],records,total,activity,money,allPeriods,field,note:kind==='revenue'?'Прямые сделки «Три-С» и АВ в оборот не входят. Сделки «АС-Три-С» учитываются.':''};
 }
 function renderManagerMetricDetails(model){
   const e=safeText,amount=value=>'₽'+fmt(value||0);
@@ -42,8 +43,8 @@ function renderManagerMetricDetails(model){
   }else{
     const extraField=['bonus','reimburse','investorShare'].includes(model.field)?model.field:'margin';
     const extra={bonus:'Бонус',reimburse:'К возврату',investorShare:'Доля инвестора',margin:'Маржа'}[extraField];
-    html+='<div style="overflow-x:auto"><table style="table-layout:auto;min-width:740px"><thead><tr><th>Дата сделки</th><th>Отгрузка</th>'+(model.team?'<th>Менеджер</th>':'')+'<th>Клиент</th><th>Техника</th><th>Сумма</th><th>'+extra+'</th><th>Тип</th><th>Статус</th></tr></thead><tbody>';
-    for(const s of model.records)html+='<tr>'+td(fmtDate(s.date),true)+td(fmtDate(s.shipDate)||'—',true)+(model.team?td(mgrById(s.mgr)?.name||s.mgr):'')+td(s.client||'—')+td(s.tech||'—')+td(amount(s.sum),true)+td(amount(s[extraField]),true)+td(s.type||'—')+td(s.status||'—')+'</tr>';
+    html+='<div style="overflow-x:auto"><table style="table-layout:auto;min-width:740px"><thead><tr><th>Дата сделки</th><th>Отгрузка</th>'+(model.team?'<th>Менеджер</th>':'')+'<th>Компания</th><th>Клиент</th><th>Техника</th><th>Сумма</th><th>'+extra+'</th><th>Тип</th><th>Статус</th></tr></thead><tbody>';
+    for(const s of model.records)html+='<tr>'+td(fmtDate(s.date),true)+td(fmtDate(s.shipDate)||'—',true)+(model.team?td(mgrById(s.mgr)?.name||s.mgr):'')+td(saleCompany(s))+td(s.client||'—')+td(s.tech||'—')+td(amount(s.sum),true)+td(amount(s[extraField]),true)+td(s.type||'—')+td(s.status||'—')+'</tr>';
   }
   return html+'</tbody></table></div>';
 }
