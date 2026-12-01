@@ -652,6 +652,7 @@ function fmtDate(d) { if (!d) return ''; const p = d.split('-'); return p[2] + '
 function mgrById(id) { return MANAGERS.find(m => m.id === id); }
 const SALE_COMPANIES = ['КТ','АС','Три-С','АС-Три-С'];
 function saleCompany(s) { return s.company === 'БМ' ? 'КТ' : s.company || 'КТ'; }
+function inMarginGroup(s, group) { return group === 'АС' ? ['АС','АС-Три-С'].includes(saleCompany(s)) : saleCompany(s) === group; }
 function countsInTurnover(s) { return s.type !== 'АВ' && saleCompany(s) !== 'Три-С'; }
 function saleTurnover(s) { return countsInTurnover(s) ? Number(s.sum || 0) : 0; }
 function companyBadge(s) {
@@ -1270,7 +1271,7 @@ function renderBossMetrics() {
   const bonusSecondHalf = allClosedForBonus.filter(s => { const d = s.shipDate || s.date || ''; const day = parseInt(d.split('-')[2]||'0',10); return day > 15; }).reduce((s,x) => s + Number(x.bonus||0), 0);
   const totalBonus = bonusFirstHalf + bonusSecondHalf;
   const bmClosed = filterSalesByMonth(db.sales.filter(s => s.status === 'Закрыта' && (s.company||'КТ') === 'КТ' && s.type !== 'АВ'), m);
-  const asClosed = filterSalesByMonth(db.sales.filter(s => s.status === 'Закрыта' && s.company === 'АС' && s.type !== 'АВ'), m);
+  const asClosed = filterSalesByMonth(db.sales.filter(s => s.status === 'Закрыта' && inMarginGroup(s, 'АС') && s.type !== 'АВ'), m);
   const bmMarg = bmClosed.reduce((s,x) => s + Number(x.margin||0), 0);
   const asMarg = asClosed.reduce((s,x) => s + Number(x.margin||0), 0);
   const bmCnt = bmClosed.length;
@@ -1293,7 +1294,7 @@ function renderBossMetrics() {
     <div class="m" onclick="showMarginDeals(null)" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(totalMarg)}</div><div class="m-l">Маржа (всего)</div><div class="m-s" style="color:#378ADD">${marginPct !== null ? 'план '+marginPct+'% · ' : ''}↗ нажмите</div></div>
     <div class="m" onclick="showMarginDeals('КТ')" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(bmMarg)}</div><div class="m-l">Маржа КТ</div><div class="m-s" style="color:#378ADD">${bmCnt} прод. · ↗ нажмите</div></div>
     <div class="m" onclick="showMarginDeals('АС')" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(asMarg)}</div><div class="m-l">Маржа АС</div><div class="m-s" style="color:#378ADD">${asCnt} прод. · ↗ нажмите</div></div>
-    ${['Три-С','АС-Три-С'].map(company => {
+    ${['Три-С'].map(company => {
       const deals = closedSales.filter(s => saleCompany(s) === company);
       if (!deals.length) return '';
       const margin = deals.reduce((n,s) => n + Number(s.margin||0), 0);
@@ -1615,8 +1616,8 @@ function renderAllSales() {
   const closed = sales.filter(s => s.status === 'Закрыта');
   const totalRev  = closed.reduce((s,x) => s + saleTurnover(x), 0);
   const totalMarg = closed.reduce((s,x) => s + Number(x.margin||0), 0);
-  const byCompany = SALE_COMPANIES.map(company => {
-    const deals = closed.filter(s => saleCompany(s) === company);
+  const byCompany = ['КТ','АС','Три-С'].map(company => {
+    const deals = closed.filter(s => inMarginGroup(s, company));
     if (!deals.length) return '';
     const margin = deals.reduce((n,s) => n + Number(s.margin||0), 0);
     return `${companyBadge({company})} ${deals.length} прод. ₽${fmt(margin)}`;
@@ -1860,7 +1861,7 @@ function showMarginDeals(company) {
   openDealsView = null;
   const m = currentMonth();
   let deals = filterSalesByMonth(db.sales.filter(s => s.status === 'Закрыта' && s.type !== 'АВ'), m);
-  if (company) deals = deals.filter(s => saleCompany(s) === company);
+  if (company) deals = deals.filter(s => inMarginGroup(s, company));
   deals.sort((a,b) => (b.shipDate||'').localeCompare(a.shipDate||''));
   const title = company ? `Маржа ${company} — сделки` : 'Маржа (всего) — сделки';
   document.getElementById('open-deals-modal').querySelector('.modal-title span').textContent = title;
@@ -2707,14 +2708,13 @@ onMonthChange=function(){metricOriginalMonthChange();if(currentUser==='boss'&&me
 let teamFinanceSnapshot=null,teamFinanceRequest=0;
 function teamFinanceMetric(data,kind,month,now=Date.now()){
   const closed=filterSalesByMonth(data.sales.filter(s=>s.status==='Закрыта'),month),normal=closed.filter(s=>s.type!=='АВ');
-  const labels={revenue:'Оборот',sales:'Продаж закрыто',open:'Текущих сделок',stale:'Зависшие сделки',margin:'Маржа (всего)',marginKT:'Маржа КТ',marginAS:'Маржа АС',marginTriS:'Маржа Три-С',marginASTriS:'Маржа АС-Три-С',av:'АВ',bonus:'Бонусы всего',bonusFirst:'К выплате до 15',bonusSecond:'К выплате с 15',reimburse:'К возврату менеджерам',investor:'Доля инвестора',missingShip:'Без даты отгрузки'};
+  const labels={revenue:'Оборот',sales:'Продаж закрыто',open:'Текущих сделок',stale:'Зависшие сделки',margin:'Маржа (всего)',marginKT:'Маржа КТ',marginAS:'Маржа АС',marginTriS:'Маржа Три-С',av:'АВ',bonus:'Бонусы всего',bonusFirst:'К выплате до 15',bonusSecond:'К выплате с 15',reimburse:'К возврату менеджерам',investor:'Доля инвестора',missingShip:'Без даты отгрузки'};
   if(!labels[kind])throw Error('Неизвестный показатель.');
   let rows,field='margin',money=true,allPeriods=false,note='';
   if(['revenue','sales','margin'].includes(kind)){rows=normal;field=kind==='margin'?'margin':'sum';money=kind!=='sales';if(kind==='revenue'){rows=rows.filter(countsInTurnover);note='Прямые сделки «Три-С» и АВ в оборот не входят. Сделки «АС-Три-С» учитываются.';}}
   else if(kind==='marginKT')rows=normal.filter(s=>['КТ','БМ'].includes(s.company||'КТ'));
-  else if(kind==='marginAS')rows=normal.filter(s=>s.company==='АС');
+  else if(kind==='marginAS'){rows=normal.filter(s=>inMarginGroup(s,'АС'));note='Включает компании АС и АС-Три-С.';}
   else if(kind==='marginTriS')rows=normal.filter(s=>saleCompany(s)==='Три-С');
-  else if(kind==='marginASTriS')rows=normal.filter(s=>saleCompany(s)==='АС-Три-С');
   else if(kind==='av')rows=closed.filter(s=>s.type==='АВ');
   else if(['bonus','bonusFirst','bonusSecond'].includes(kind)){
     rows=closed.filter(s=>Number(s.bonus||0)!==0);field='bonus';
@@ -2752,12 +2752,12 @@ async function renderTeamFinance(){
     managerInput.innerHTML='<option value="">Все менеджеры</option>'+MANAGERS.map(m=>`<option value="${m.id}">${safeText(m.name)}</option>`).join('');managerInput.value=selectedManager;
     const scoped=filterTeamFinance(data,selectedManager);
     const month=monthInput.value,plan=MANAGERS.reduce((n,m)=>n+Number(scoped.plans[m.id+'_'+month]?.margin||0),0);
-    const kinds=['revenue','sales','open','stale','margin','marginKT','marginAS','marginTriS','marginASTriS','av','bonus','bonusFirst','bonusSecond','reimburse','investor','missingShip'];
+    const kinds=['revenue','sales','open','stale','margin','marginKT','marginAS','marginTriS','av','bonus','bonusFirst','bonusSecond','reimburse','investor','missingShip'];
     container.innerHTML='<div class="metrics">'+kinds.map(kind=>{
       const metric=teamFinanceMetric(scoped,kind,month);let sub='';
-      if(['marginTriS','marginASTriS'].includes(kind)&&!metric.records.length)return '';
+      if(['marginTriS'].includes(kind)&&!metric.records.length)return '';
       if(kind==='margin'&&plan>0)sub='план '+Math.round(metric.total/plan*100)+'%';
-      else if(['marginKT','marginAS','marginTriS','marginASTriS','reimburse','investor'].includes(kind))sub='Записей: '+metric.records.length;
+      else if(['marginKT','marginAS','marginTriS','reimburse','investor'].includes(kind))sub='Записей: '+metric.records.length;
       else if(kind==='stale')sub='без смены статуса >14 дней';
       return `<button type="button" class="m metric-drilldown" onclick="showTeamFinanceMetric('${kind}')" aria-haspopup="dialog" aria-controls="manager-metric-modal"><div class="m-v">${metric.money?'₽':''}${fmt(metric.total)}</div><div class="m-l">${metric.title}</div>${sub?'<div class="m-s">'+sub+'</div>':''}</button>`;
     }).join('')+'</div>';

@@ -34,7 +34,7 @@ test('boss, shared overview, filtered totals and export agree on owned turnover'
  assert.equal(c.run("teamFinanceMetric(db,'sales','2026-11').total"),4);
  assert.equal(c.run("teamFinanceMetric(db,'margin','2026-11').total"),100);
  assert.equal(c.run("teamFinanceMetric(db,'marginTriS','2026-11').total"),30);
- assert.equal(c.run("teamFinanceMetric(db,'marginASTriS','2026-11').total"),40);
+ assert.equal(c.run("teamFinanceMetric(db,'marginAS','2026-11').total"),60);
  assert.equal(c.run("teamFinanceMetric(db,'bonus','2026-11').total"),15);
  assert.equal(c.run("teamFinanceMetric(db,'investor','2026-11').total"),50);
  assert.equal(c.exports[0].reduce((n,s)=>n+s['В оборот'],0),700);
@@ -68,4 +68,27 @@ test('both forms, all company filters and deal details show both new company nam
  }
  const detail=c.run("renderManagerMetricDetails(managerMetricDetails(db,'ilya','sales','2026-11'))");
  assert.ok(detail.includes('<th>Компания</th>'));assert.ok(detail.includes('Три-С'));assert.ok(detail.includes('АС-Три-С'));
+});
+
+// Regression: AS and AS–Tri-S are one margin group; company identity and turnover remain distinct.
+test('combined AS margin reconciles across owner card, shared overview and deal drill-downs',()=>{
+ const sales=fixtures(),c=dashboard(sales);
+ c.run('renderBossMetrics();renderAllSales();showMarginDeals("АС");');
+ const metrics=c.el('boss-metrics').innerHTML;
+ assert.ok(metrics.includes('<div class="m-v">₽60</div><div class="m-l">Маржа АС</div>'));
+ assert.ok(!metrics.includes('Маржа АС-Три-С'));
+ assert.ok(c.el('open-deals-content').innerHTML.includes('Всего: 2 сделок, маржа ₽60'));
+ assert.ok(c.el('open-deals-content').innerHTML.includes('badge ba">АС</span>'));
+ assert.ok(c.el('open-deals-content').innerHTML.includes('badge bai">АС-Три-С</span>'));
+ const metric=c.run('teamFinanceMetric(db,"marginAS","2026-11")');
+ assert.equal(metric.total,60);assert.equal(metric.records.length,2);
+ assert.equal(c.run('teamFinanceMetric(db,"marginKT","2026-11").total')+metric.total+c.run('teamFinanceMetric(db,"marginTriS","2026-11").total'),100);
+ assert.ok(!fs.readFileSync(path.join(__dirname,'../protection/web/team-finance.js'),'utf8').includes('marginASTriS'));
+ assert.equal(c.run('JSON.stringify(db.sales)'),JSON.stringify(sales));
+ assert.equal(c.run('calcKpd("ilya","2026-11").rev'),700);
+ assert.equal(c.run('calcKpd("ilya","2026-11").bonus'),15);
+ c.el('filter-company').value='АС-Три-С';c.run('renderAllSales()');
+ assert.ok(c.el('all-sales-body').innerHTML.includes('badge bai">АС-Три-С</span>'));
+ assert.ok(c.el('all-sales-total').innerHTML.includes('badge ba">АС</span>'));
+ assert.ok(!c.el('all-sales-total').innerHTML.includes('badge bai">АС-Три-С</span>'));
 });
