@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "source": "crm",
+  "title": "Общая CRM",
+  "revision": "2026-12-08.1",
+  "sections": [
+    {
+      "id": "results",
+      "title": "Результаты продаж",
+      "note": "Единственный источник общей статистики группы.",
+      "blocks": [
+        {
+          "id": "sold",
+          "title": "Продано",
+          "type": "metric",
+          "topic": "sales",
+          "scope": "month",
+          "format": "count",
+          "value": {
+            "field": "metrics.count"
+          },
+          "note": ""
+        },
+        {
+          "id": "turnover",
+          "title": "Оборот",
+          "type": "metric",
+          "topic": "sales",
+          "scope": "month",
+          "format": "rub",
+          "value": {
+            "field": "metrics.revenue"
+          },
+          "note": "Прямые Три-С и АВ исключены из оборота"
+        },
+        {
+          "id": "margin",
+          "title": "Маржа всего",
+          "type": "metric",
+          "topic": "profit",
+          "scope": "month",
+          "format": "rub",
+          "value": {
+            "field": "metrics.margin"
+          },
+          "note": ""
+        },
+        {
+          "id": "as-margin",
+          "title": "Маржа Автосферы",
+          "type": "metric",
+          "topic": "profit",
+          "scope": "month",
+          "format": "rub",
+          "value": {
+            "field": "metrics.asMargin"
+          },
+          "note": "Включая АС-Три-С"
+        },
+        {
+          "id": "kt-margin",
+          "title": "Маржа Контур Трака",
+          "type": "metric",
+          "topic": "profit",
+          "scope": "month",
+          "format": "rub",
+          "value": {
+            "field": "metrics.konturMargin"
+          },
+          "note": ""
+        },
+        {
+          "id": "av",
+          "title": "АВ отдельно",
+          "type": "metric",
+          "topic": "profit",
+          "scope": "month",
+          "format": "rub",
+          "value": {
+            "field": "metrics.avMargin"
+          },
+          "note": ""
+        },
+        {
+          "id": "bonus",
+          "title": "Бонусы начислено",
+          "type": "metric",
+          "topic": "managers",
+          "scope": "month",
+          "format": "rub",
+          "value": {
+            "field": "metrics.bonus"
+          },
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "managers",
+      "title": "Статистика менеджеров",
+      "note": "",
+      "blocks": [
+        {
+          "id": "managers",
+          "title": "Результаты и планы менеджеров",
+          "type": "table",
+          "topic": "managers",
+          "scope": "month",
+          "data": "managers",
+          "where": [],
+          "columns": [
+            {
+              "label": "Менеджер",
+              "field": "name",
+              "format": "text"
+            },
+            {
+              "label": "Продано",
+              "field": "count",
+              "format": "count"
+            },
+            {
+              "label": "Оборот",
+              "field": "revenue",
+              "format": "rub"
+            },
+            {
+              "label": "Маржа",
+              "field": "margin",
+              "format": "rub"
+            },
+            {
+              "label": "Бонус",
+              "field": "bonus",
+              "format": "rub"
+            },
+            {
+              "label": "План",
+              "field": "plan",
+              "format": "rub"
+            },
+            {
+              "label": "Выполнение",
+              "field": "ratio",
+              "format": "percent"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
