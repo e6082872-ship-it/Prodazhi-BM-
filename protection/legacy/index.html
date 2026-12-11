@@ -559,6 +559,12 @@ function saleCompany(s) { return s.company === 'БМ' ? 'КТ' : s.company || '�
 function inMarginGroup(s, group) { return group === 'АС' ? ['АС','АС-Три-С'].includes(saleCompany(s)) : saleCompany(s) === group; }
 function countsInTurnover(s) { return s.type !== 'АВ' && saleCompany(s) !== 'Три-С'; }
 function saleTurnover(s) { return countsInTurnover(s) ? Number(s.sum || 0) : 0; }
+function bonusDue(s) { return Math.max(0,Number(s.bonus||0)-Number(s.bonusPaidAmount||0)); }
+function isASInvestorSale(s) { return ['АС','АС-Три-С','Три-С'].includes(saleCompany(s)) && s.type !== 'АВ' && Number(s.investorShare||0)>0; }
+function asInvestorShare(s) { return Number(s.margin||0)-Number(s.bonus||0)-Number(s.investorShare||0); }
+function asShareInHalf(s,half) { const day=Number(saleDate(s).split('-')[2]||0);return day>=1&&day<=31&&(half==='first'?day<15:day>=15); }
+function canMarkBonusPaid() { return false; }
+
 function companyBadge(s) {
   const company = saleCompany(s);
   const label = String(company).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -663,7 +669,7 @@ function calcKpd(id, month) {
     (margin > 0 && rev > 0 ? Math.min(margin/rev, 0.15)/0.15 : 0)*30
   ));
   const kpd = Math.round(actScore * 0.3 + convScore * 0.3 + finScore * 0.4);
-  const bonus = allClosed.reduce((s,x) => s + Number(x.bonus||0), 0);
+  const bonus = allClosed.reduce((s,x) => s + bonusDue(x), 0);
   return {kpd, actScore, convScore, finScore, rev, margin, marginAV, bonus, cnt, cntAV, contacts, bookings, ads, openDeals};
 }
 
@@ -1176,9 +1182,7 @@ function renderBossMetrics() {
   const contacts = filterByMonth(db.activity, 'date', m).reduce((s,a) => s + Number(a.newc||0) + Number(a.rep||0), 0);
   const leasing  = filterByMonth(db.activity, 'date', m).reduce((s,a) => s + Number(a.lc||0), 0);
   const allClosedForBonus = filterSalesByMonth(db.sales.filter(s => s.status === 'Закрыта'), m);
-  const bonusFirstHalf = allClosedForBonus.filter(s => { const d = s.shipDate || s.date || ''; const day = parseInt(d.split('-')[2]||'0',10); return day >= 1 && day <= 15; }).reduce((s,x) => s + Number(x.bonus||0), 0);
-  const bonusSecondHalf = allClosedForBonus.filter(s => { const d = s.shipDate || s.date || ''; const day = parseInt(d.split('-')[2]||'0',10); return day > 15; }).reduce((s,x) => s + Number(x.bonus||0), 0);
-  const totalBonus = bonusFirstHalf + bonusSecondHalf;
+  const totalBonus = allClosedForBonus.reduce((n,s) => n + bonusDue(s), 0);
   const bmClosed = filterSalesByMonth(db.sales.filter(s => s.status === 'Закрыта' && (s.company||'КТ') === 'КТ' && s.type !== 'АВ'), m);
   const asClosed = filterSalesByMonth(db.sales.filter(s => s.status === 'Закрыта' && inMarginGroup(s, 'АС') && s.type !== 'АВ'), m);
   const bmMarg = bmClosed.reduce((s,x) => s + Number(x.margin||0), 0);
@@ -1210,10 +1214,9 @@ function renderBossMetrics() {
       return `<button type="button" class="m" onclick="showMarginDeals('${company}')" style="font:inherit;color:inherit;cursor:pointer;border:1px solid #e0e0e0"><div class="m-v">₽${fmt(margin)}</div><div class="m-l">Маржа ${company}</div><div class="m-s">${deals.length} прод.</div></button>`;
     }).join('')}
     <div class="m" onclick="showAVDeals()" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(totalMargAV)}</div><div class="m-l">АВ</div><div class="m-s" style="color:#378ADD">↗ нажмите</div></div>
-    <div class="m" onclick="showBonusDeals(null)" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(totalBonus)}</div><div class="m-l">Бонусы всего</div><div class="m-s" style="color:#378ADD">↗ нажмите</div></div>
-    <div class="m" onclick="showBonusDeals('first')" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(bonusFirstHalf)}</div><div class="m-l">К выплате до 15</div><div class="m-s" style="color:#378ADD">↗ нажмите</div></div>
-    <div class="m" onclick="showBonusDeals('second')" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(bonusSecondHalf)}</div><div class="m-l">К выплате с 15</div><div class="m-s" style="color:#378ADD">↗ нажмите</div></div>
+    <div class="m" onclick="showBonusDeals(null)" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(totalBonus)}</div><div class="m-l">Бонусы всего</div><div class="m-s" style="color:#378ADD">Остаток к выплате · ↗ нажмите</div></div>
     ${reimburseTotal > 0 ? `<div class="m" onclick="showReimburseDeals()" style="cursor:pointer;border:2px solid #f0a500;border-radius:10px;background:#fff8ea;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v" style="color:#b8860b">₽${fmt(reimburseTotal)}</div><div class="m-l" style="color:#b8860b">К возврату менеджерам</div><div class="m-s" style="color:#b8860b">${reimburseDeals.length} записей · ↗ нажмите</div></div>` : ''}
+    ${['first','second'].map(half=>{const deals=filterSalesByMonth(db.sales.filter(s=>s.status==='Закрыта'&&isASInvestorSale(s)&&asShareInHalf(s,half)),m);const amount=deals.reduce((n,s)=>n+asInvestorShare(s),0);return `<div class="m" onclick="showASShareDeals('${half}')" style="cursor:pointer;border:1px solid #e0e0e0"><div class="m-v">₽${fmt(amount)}</div><div class="m-l">Оплата доли АС ${half==='first'?'до 15':'с 15'}</div><div class="m-s">${half==='first'?'Закрыты 1–14':'Закрыты 15–конец месяца'} · ${deals.length} сделок</div></div>`;}).join('')}
     ${investorTotal > 0 ? `<div class="m" onclick="showInvestorDeals()" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(investorTotal)}</div><div class="m-l">Доля инвестора</div><div class="m-s" style="color:#378ADD">${investorDeals.length} сделок · ↗ нажмите</div></div>` : ''}
   `;
 }
@@ -1470,6 +1473,8 @@ function exportSalesToExcel() {
       'Тип': s.type || '',
       'Статус': s.status || '',
       'Бонус': s.bonus || 0,
+      'Бонус выплачено': s.bonusPaidAmount || 0,
+      'Бонус к выплате': s.status==='Закрыта'?bonusDue(s):0,
       'Возврат менеджеру': s.reimburse || 0,
       'Возврат выплачен': Number(s.reimburse||0) > 0 ? (s.reimbursed ? 'да' : 'нет') : '',
       'Доля инвестора': s.investorShare || 0,
@@ -1854,53 +1859,26 @@ function showAVDeals() {
   document.getElementById('open-deals-modal').classList.add('on');
 }
 
-function showBonusDeals(half) {
-  openDealsView = null;
-  const m = currentMonth();
-  let deals = filterSalesByMonth(db.sales.filter(s => s.status === 'Закрыта' && Number(s.bonus||0) > 0), m);
-  if (half) {
-    deals = deals.filter(s => {
-      const d = s.shipDate || s.date || '';
-      const day = parseInt(d.split('-')[2]||'0',10);
-      return half === 'first' ? (day >= 1 && day <= 15) : day > 15;
-    });
-  }
-  deals.sort((a,b) => (b.shipDate||b.date||'').localeCompare(a.shipDate||a.date||''));
-  const title = half === 'first' ? 'Бонусы к выплате до 15 — сделки' : half === 'second' ? 'Бонусы к выплате с 15 — сделки' : 'Бонусы всего — сделки';
-  document.getElementById('open-deals-modal').querySelector('.modal-title span').textContent = title;
-  const el = document.getElementById('open-deals-content');
-  if (!deals.length) {
-    el.innerHTML = '<div class="empty">Сделок нет</div>';
-  } else {
-    const totalBonusSum = deals.reduce((s,x) => s + Number(x.bonus||0), 0);
-    el.innerHTML = `<div style="font-size:11px;color:#888;margin-bottom:10px">Всего: ${deals.length} сделок, бонусов ₽${fmt(totalBonusSum)}</div>
-    <div style="overflow-x:auto"><table>
-      <thead><tr>
-        <th style="width:50px">Отгрузка</th>
-        <th style="width:35px">Комп.</th>
-        <th style="width:65px">Менеджер</th>
-        <th style="width:90px">Клиент</th>
-        <th style="width:90px">Техника</th>
-        <th style="width:65px">Бонус</th>
-        <th style="width:30px"></th>
-      </tr></thead>
-      <tbody>` +
-      deals.map(s => {
-        const idx = db.sales.indexOf(s);
-        const mgr = mgrById(s.mgr);
-        const cBadge = companyBadge(s);
-        return `<tr>
-          <td>${fmtDate(s.shipDate||s.date)}</td>
-          <td>${cBadge}</td>
-          <td>${mgr ? mgr.name : s.mgr}</td>
-          <td>${s.client||'—'}</td>
-          <td>${s.tech||'—'}</td>
-          <td>₽${fmt(s.bonus||0)}</td>
-          <td><button class="btn-edit" onclick="closeOpenDeals();openEditModal('${saleHandle(s)}')">✏️</button></td>
-        </tr>`;
-      }).join('') +
-    '</tbody></table></div>';
-  }
+function showBonusDeals() {
+  openDealsView = 'bonus';
+  const deals=filterSalesByMonth(db.sales.filter(s=>s.status==='Закрыта'&&(Number(s.bonus||0)>0||Number(s.bonusPaidAmount||0)>0)),currentMonth()).sort((a,b)=>saleDate(b).localeCompare(saleDate(a)));
+  document.getElementById('open-deals-modal').querySelector('.modal-title span').textContent='Бонусы всего — выплаты';
+  const total=key=>deals.reduce((n,s)=>n+(key==='due'?bonusDue(s):Number(s[key]||0)),0);
+  document.getElementById('open-deals-content').innerHTML=`<p>Начислено: ₽${fmt(total('bonus'))} · Выплачено: ₽${fmt(total('bonusPaidAmount'))} · <strong>К выплате: ₽${fmt(total('due'))}</strong></p><p style="color:#666">Отметка фиксирует уже выполненную выплату. Перевод денег не выполняется.</p>`+(!deals.length?'<div class="empty">Бонусов за этот период нет</div>':`<div style="overflow-x:auto"><table><thead><tr><th>Дата закрытия</th><th>Компания</th><th>Менеджер</th><th>Клиент / техника</th><th>Начислено</th><th>Выплачено</th><th>Остаток</th><th>Статус выплаты</th></tr></thead><tbody>${deals.map(s=>`<tr><td>${fmtDate(saleDate(s))}</td><td>${companyBadge(s)}</td><td>${mgrById(s.mgr)?.name||s.mgr}</td><td>${s.client||'—'} · ${s.tech||'—'}</td><td>₽${fmt(s.bonus||0)}</td><td>₽${fmt(s.bonusPaidAmount||0)}</td><td>₽${fmt(bonusDue(s))}</td><td>${bonusPaymentControls(s)}</td></tr>`).join('')}</tbody></table></div>`);
+  document.getElementById('open-deals-modal').classList.add('on');
+}
+function bonusPaymentControls(s) {
+  const paid=Number(s.bonusPaidAmount||0),due=bonusDue(s);
+  const stamp=s.bonusPaidAt?new Date(s.bonusPaidAt).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow'}):'';
+  const status=paid>Number(s.bonus||0)?'Выплачено больше начисленного':due===0?'Выплачено':paid>0?'Остаток к выплате':'Не выплачено';
+  return `<span>${status}${stamp?' · '+stamp:''}</span>${canMarkBonusPaid()?`${due>0?` <button type="button" class="btn" onclick="setBonusPaid('${saleHandle(s)}',true)" ${saving?'disabled':''}>Выплачено</button>`:''}${paid>0?` <button type="button" class="btn" onclick="setBonusPaid('${saleHandle(s)}',false)" ${saving?'disabled':''}>Отменить отметку</button>`:''}`:''}`;
+}
+function showASShareDeals(half) {
+  openDealsView=null;
+  const deals=filterSalesByMonth(db.sales.filter(s=>s.status==='Закрыта'&&isASInvestorSale(s)&&asShareInHalf(s,half)),currentMonth()).sort((a,b)=>saleDate(b).localeCompare(saleDate(a)));
+  document.getElementById('open-deals-modal').querySelector('.modal-title span').textContent='Оплата доли АС '+(half==='first'?'до 15':'с 15');
+  const total=deals.reduce((n,s)=>n+asInvestorShare(s),0);
+  document.getElementById('open-deals-content').innerHTML=`<p><strong>Итого: ₽${fmt(total)}</strong> · ${deals.length} сделок</p><p>Доля АС = маржа − начисленный бонус менеджера − доля инвестора. По дате закрытия: ${half==='first'?'1–14':'15–конец месяца'}. Дата закрытия — отгрузка; если не заполнена — дата сделки. Отрицательные суммы не скрываются.</p>`+(!deals.length?'<div class="empty">Сделок за этот период нет</div>':`<div style="overflow-x:auto"><table><thead><tr><th>Дата закрытия</th><th>Компания</th><th>Менеджер</th><th>Клиент / техника</th><th>Маржа</th><th>Бонус</th><th>Доля инвестора</th><th>Доля АС</th></tr></thead><tbody>${deals.map(s=>`<tr><td>${fmtDate(saleDate(s))}</td><td>${companyBadge(s)}</td><td>${mgrById(s.mgr)?.name||s.mgr}</td><td>${s.client||'—'} · ${s.tech||'—'}</td><td>₽${fmt(s.margin||0)}</td><td>₽${fmt(s.bonus||0)}</td><td>₽${fmt(s.investorShare||0)}</td><td>₽${fmt(asInvestorShare(s))}</td></tr>`).join('')}</tbody></table></div>`);
   document.getElementById('open-deals-modal').classList.add('on');
 }
 

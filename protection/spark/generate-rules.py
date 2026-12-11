@@ -5,7 +5,7 @@ access="auth != null && auth.token.email_verified == true && root.child('spark/a
 role="root.child('spark/access').child(auth.uid).child('profile').val()"
 boss=role+" == 'boss'"
 allowed=access+" && ("+boss+" || "+role+" == $profile)"
-team_fields=['id','mgr','company','date','shipDate','client','tech','sum','margin','type','status','bonus','reimburse','reimbursed','investorShare','investorPaid','ts','statusChangedAt']
+team_fields=['id','mgr','company','date','shipDate','client','tech','sum','margin','type','status','bonus','bonusPaidAmount','bonusPaidAt','reimburse','reimbursed','investorShare','investorPaid','ts','statusChangedAt']
 # No parent write grant: history nodes are create-only even for the owner.
 rules={'.read':False,'.write':False,'dashboard':{'.read':False,'.write':False},'dashboard_test':{'.read':False,'.write':False},'data':{'.read':True,'.write':True},'presence':{'.read':True,'.write':True}}
 spark={'access':{'$uid':{'.read':access+' && auth.uid == $uid'}},'profiles':{'.read':access+' && '+boss,'$profile':{'.read':allowed}}}
@@ -27,6 +27,17 @@ for kind in ['sales','activity','plans']:
         changed="(!"+prior_record+".exists() || "+prior+".child('deleted').val() == true || "+prior+".child('payload/status').val() != newData.child('payload/status').val())"
         version['.validate']+=" && (!"+prior_record+".exists() ? (!"+new_time+".exists() || "+new_time+".val() == now) : (!"+new_time+".exists() ? (!"+old_time+".exists() && (newData.child('deleted').val() == true || !"+changed+")) : "+new_time+".val() == (newData.child('deleted').val() == false && "+changed+" ? now : "+old_time+".val())))"
         payload['statusChangedAt']={'.validate':'newData.isNumber() && newData.val() >= 0 && newData.val() <= now'}
+        old_amount=prior+".child('payload/bonusPaidAmount')"
+        old_paid_at=prior+".child('payload/bonusPaidAt')"
+        amount="newData.child('payload/bonusPaidAmount')"
+        paid_at="newData.child('payload/bonusPaidAt')"
+        no_payment="!"+amount+".exists() && !"+paid_at+".exists() && (!"+prior_record+".exists() || !"+old_amount+".exists() && !"+old_paid_at+".exists())"
+        payment_change="("+boss+" && newData.child('deleted').val() == false && newData.child('payload/status').val() == 'Закрыта' && "+amount+".val() <= newData.child('payload/bonus').val() && "+paid_at+".val() == now)"
+        payment_unchanged=paid_at+".val() == "+old_paid_at+".val()"
+        version['.validate']+=" && (("+no_payment+") || ("+amount+".exists() && "+paid_at+".exists() && ("+amount+".val() != "+old_amount+".val() ? "+payment_change+" : "+payment_unchanged+")))"
+        payload['bonusPaidAmount']={'.validate':'newData.isNumber() && newData.val() >= 0'}
+        payload['bonusPaidAt']={'.validate':'newData.isNumber() && newData.val() >= 0 && newData.val() <= now'}
+
         payload['.validate']+=" && newData.hasChildren(['id','mgr','sum','margin','type','status']) && newData.child('id').val() == $id && (newData.child('type').val() == 'АВ' || newData.child('vin').val() != null && newData.child('vin').val() != '' || newData.child('stockNo').val() != null && newData.child('stockNo').val() != '')"
         payload['reimbursed']={'.validate':'newData.isBoolean()'}
         payload['investorPaid']={'.validate':'newData.isBoolean()'}

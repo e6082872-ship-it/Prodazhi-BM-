@@ -20,7 +20,7 @@ export function differences(before,after){
  }
  if(changes.length>100)throw Error('Слишком много изменений одновременно.');return changes;
 }
-export const teamSaleFields=['id','mgr','company','date','shipDate','client','tech','sum','margin','type','status','bonus','reimburse','reimbursed','investorShare','investorPaid','ts','statusChangedAt'];
+export const teamSaleFields=['id','mgr','company','date','shipDate','client','tech','sum','margin','type','status','bonus','bonusPaidAmount','bonusPaidAt','reimburse','reimbursed','investorShare','investorPaid','ts','statusChangedAt'];
 export function projectTeamSale(sale){return Object.fromEntries(teamSaleFields.filter(key=>sale[key]!==undefined&&sale[key]!==null).map(key=>[key,sale[key]]));}
 export function buildTeamView(profiles){
  const result={enabled:true,sales:{},plans:{}};
@@ -41,7 +41,7 @@ export function makeUpdates(profiles,claims,changes,actor,op,timestamp,publishTe
   if(c.kind==='plans'&&c.after)c.after={...c.after,margin:c.after.margin??0,av:c.after.av??0};
   if(actor.profile!=='boss'&&(actor.profile!==c.profile||c.kind==='plans'||!c.after))throw Error('Недостаточно прав.');
   const record=profiles?.[c.profile]?.[c.kind]?.[c.id],v=current(record);
-  const intent=p=>c.kind==='sales'&&p?Object.fromEntries(Object.entries(p).filter(([key])=>key!=='statusChangedAt')):p;
+  const intent=p=>c.kind==='sales'&&p?Object.fromEntries(Object.entries(p).filter(([key])=>!['statusChangedAt','bonusPaidAt'].includes(key))):p;
   if(v?.op===op&&equal(intent(v.deleted?null:v.payload),intent(c.after)))continue;
   if(!equal(v?.deleted?null:v?.payload,c.before))throw Error('Запись уже изменена. Откройте её заново и сверяйте данные.');
   const head=(record?.head||0)+1,path=`spark/profiles/${c.profile}/${c.kind}/${c.id}`;
@@ -49,6 +49,16 @@ export function makeUpdates(profiles,claims,changes,actor,op,timestamp,publishTe
   if(!payload)throw Error('Нет записи для сохранения.');
   if(c.kind==='sales'&&c.after){
    payload={...payload};
+   const oldAmount=v?.payload.bonusPaidAmount,oldAt=v?.payload.bonusPaidAt;
+   const paymentChanged=!equal(payload.bonusPaidAmount,oldAmount);
+   if(actor.profile!=='boss'&&(paymentChanged||!equal(payload.bonusPaidAt,oldAt)))throw Error('Отметить выплату бонуса может только руководитель.');
+   if(paymentChanged){
+    const amount=payload.bonusPaidAmount;
+    if(!Number.isFinite(amount)||amount<0||payload.status!=='Закрыта'||amount>Number(payload.bonus||0))throw Error('Проверьте сумму выплаченного бонуса.');
+    payload.bonusPaidAt=timestamp;
+   }else if(oldAt!==undefined)payload.bonusPaidAt=oldAt;
+   else delete payload.bonusPaidAt;
+
    if(!v||v.deleted||v.payload.status!==payload.status)payload.statusChangedAt=timestamp;
    else if(v.payload.statusChangedAt!==undefined)payload.statusChangedAt=v.payload.statusChangedAt;
    else delete payload.statusChangedAt;

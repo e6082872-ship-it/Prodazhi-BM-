@@ -2,7 +2,7 @@
 let teamFinanceSnapshot=null,teamFinanceRequest=0;
 function teamFinanceMetric(data,kind,month,now=Date.now()){
   const closed=filterSalesByMonth(data.sales.filter(s=>s.status==='Закрыта'),month),normal=closed.filter(s=>s.type!=='АВ');
-  const labels={revenue:'Оборот',sales:'Продаж закрыто',open:'Текущих сделок',stale:'Зависшие сделки',margin:'Маржа (всего)',marginKT:'Маржа КТ',marginAS:'Маржа АС',marginTriS:'Маржа Три-С',av:'АВ',bonus:'Бонусы всего',bonusFirst:'К выплате до 15',bonusSecond:'К выплате с 15',reimburse:'К возврату менеджерам',investor:'Доля инвестора',missingShip:'Без даты отгрузки'};
+  const labels={revenue:'Оборот',sales:'Продаж закрыто',open:'Текущих сделок',stale:'Зависшие сделки',margin:'Маржа (всего)',marginKT:'Маржа КТ',marginAS:'Маржа АС',marginTriS:'Маржа Три-С',av:'АВ',bonus:'Бонусы всего',asShareFirst:'Оплата доли АС до 15',asShareSecond:'Оплата доли АС с 15',reimburse:'К возврату менеджерам',investor:'Доля инвестора',missingShip:'Без даты отгрузки'};
   if(!labels[kind])throw Error('Неизвестный показатель.');
   let rows,field='margin',money=true,allPeriods=false,note='';
   if(['revenue','sales','margin'].includes(kind)){rows=normal;field=kind==='margin'?'margin':'sum';money=kind!=='sales';if(kind==='revenue'){rows=rows.filter(countsInTurnover);note='Прямые сделки «Три-С» и АВ в оборот не входят. Сделки «АС-Три-С» учитываются.';}}
@@ -10,10 +10,9 @@ function teamFinanceMetric(data,kind,month,now=Date.now()){
   else if(kind==='marginAS'){rows=normal.filter(s=>inMarginGroup(s,'АС'));note='Включает компании АС и АС-Три-С.';}
   else if(kind==='marginTriS')rows=normal.filter(s=>saleCompany(s)==='Три-С');
   else if(kind==='av')rows=closed.filter(s=>s.type==='АВ');
-  else if(['bonus','bonusFirst','bonusSecond'].includes(kind)){
-    rows=closed.filter(s=>Number(s.bonus||0)!==0);field='bonus';
-    if(kind!=='bonus'){rows=rows.filter(s=>{const day=Number(saleDate(s).split('-')[2]);return kind==='bonusFirst'?day>=1&&day<=15:day>15;});note=kind==='bonusFirst'?'По дате отгрузки (либо сделки): с 1-го по 15-е включительно.':'По дате отгрузки (либо сделки): с 16-го до конца месяца.';}
-  }else if(kind==='investor'){rows=closed.filter(s=>Number(s.investorShare||0)>0);field='investorShare';}
+  else if(kind==='bonus'){rows=closed.filter(s=>Number(s.bonus||0)>0||Number(s.bonusPaidAmount||0)>0).map(s=>({...s,bonusDue:bonusDue(s)}));field='bonusDue';note='Остаток к выплате. Начисленные бонусы и история выплат сохраняются.';}
+  else if(kind==='asShareFirst'||kind==='asShareSecond'){const half=kind==='asShareFirst'?'first':'second';rows=normal.filter(s=>isASInvestorSale(s)&&asShareInHalf(s,half)).map(s=>({...s,asShare:asInvestorShare(s)}));field='asShare';note='Доля АС = маржа − бонус − доля инвестора. По дате закрытия: '+(half==='first'?'1–14':'15–конец месяца')+'.';}
+  else if(kind==='investor'){rows=closed.filter(s=>Number(s.investorShare||0)>0);field='investorShare';}
   else if(kind==='reimburse'){rows=data.sales.filter(s=>Number(s.reimburse||0)>0&&!s.reimbursed);field='reimburse';allPeriods=true;}
   else if(kind==='missingShip'){rows=data.sales.filter(s=>s.status==='Закрыта'&&!s.shipDate);money=false;allPeriods=true;}
   else{rows=data.sales.filter(s=>s.status==='В работе'||s.status==='Аванс получен');money=false;allPeriods=true;if(kind==='stale'){rows=rows.filter(s=>isStaleSale(s,now));note='Статус не менялся больше 14 дней. Отсчёт — от последней смены статуса либо добавления старой записи без изменений.';}}
@@ -46,7 +45,7 @@ async function renderTeamFinance(){
     managerInput.innerHTML='<option value="">Все менеджеры</option>'+MANAGERS.map(m=>`<option value="${m.id}">${safeText(m.name)}</option>`).join('');managerInput.value=selectedManager;
     const scoped=filterTeamFinance(data,selectedManager);
     const month=monthInput.value,plan=MANAGERS.reduce((n,m)=>n+Number(scoped.plans[m.id+'_'+month]?.margin||0),0);
-    const kinds=['revenue','sales','open','stale','margin','marginKT','marginAS','marginTriS','av','bonus','bonusFirst','bonusSecond','reimburse','investor','missingShip'];
+    const kinds=['revenue','sales','open','stale','margin','marginKT','marginAS','marginTriS','av','bonus','asShareFirst','asShareSecond','reimburse','investor','missingShip'];
     container.innerHTML='<div class="metrics">'+kinds.map(kind=>{
       const metric=teamFinanceMetric(scoped,kind,month);let sub='';
       if(['marginTriS'].includes(kind)&&!metric.records.length)return '';
@@ -63,6 +62,7 @@ async function showTeamFinanceMetric(kind){
   try{
     const data=await secureAuth.teamFinance();if(epoch!==secureAuthEpoch||currentUser!==actor.profile)return;
     const metric=teamFinanceMetric(filterTeamFinance(data,selectedManager),kind,month);metric.subject=selectedManager?profileName(selectedManager):'Вся команда';managerMetricTrigger=document.activeElement;
+    document.getElementById('manager-metric-modal').dataset.paymentKind='team';document.getElementById('manager-metric-modal').dataset.paymentManager='';
     document.getElementById('manager-metric-title').textContent=metric.title+' — '+metric.subject;
     document.getElementById('manager-metric-content').innerHTML=renderManagerMetricDetails(metric);
     document.getElementById('manager-metric-modal').classList.add('on');document.getElementById('manager-metric-close').focus();

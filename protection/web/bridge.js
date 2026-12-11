@@ -103,6 +103,25 @@ logout=async function(){
   if(window.bmDrafts.isDirty()&&!confirm('В форме редактирования есть несохранённые изменения. Выйти без сохранения?'))return;
   await secureAuth.logout();
 };
+canMarkBonusPaid=function(){return currentUser==='boss'&&secureAuth?.getIdentity()?.profile==='boss';};
+async function setBonusPaid(handle,paid){
+  if(!canMarkBonusPaid()){showProtectionMessage('Отметить выплату может только руководитель.');return;}
+  if(saving){showProtectionMessage('Дождитесь сохранения.');return;}
+  const shown=saleFromHandle(handle),record=db.sales.find(s=>s.id===shown.id&&s.mgr===shown.mgr);
+  if(!record||record.status!=='Закрыта'||Number(record.bonus||0)!==Number(shown.bonus||0)||Number(record.bonusPaidAmount||0)!==Number(shown.bonusPaidAmount||0)){showProtectionMessage('Бонус уже изменён. Откройте список заново.');return;}
+  const before=clone(record),amount=paid?Number(record.bonus||0):0;
+  if(Number(record.bonusPaidAmount||0)===amount)return;
+  if(!confirm(paid?'Отметить выплату бонуса '+fmt(amount)+' ₽?':'Отменить отметку о выплате?'))return;
+  if(!await saveDB(data=>replaceSale(data,before,{...before,bonusPaidAmount:amount})))return;
+  renderBossMetrics();renderBossRanking();buildTeamGrid();
+  if(openDealsView==='bonus')showBonusDeals();
+  if(document.getElementById('manager-metric-modal').classList.contains('on')){
+    const kind=document.getElementById('manager-metric-modal').dataset.paymentKind;
+    const id=document.getElementById('manager-metric-modal').dataset.paymentManager;
+    if(kind==='team')await showTeamFinanceMetric('bonus');else if(id)showManagerMetric(id,'bonus',currentMonth());
+  }
+  if(document.getElementById('s-team-finance').classList.contains('on'))await renderTeamFinance();
+}
 const originalOpenEdit=openEditModal, originalCloseEdit=closeEditModal;
 openEditModal=function(handle){
   originalOpenEdit(handle);const s=saleFromHandle(handle);
@@ -183,6 +202,7 @@ init=async function(){
       if(!currentUser||saving||!await loadDB())return;
       if(currentUser==='boss'){
         renderBossMetrics();renderBossRanking();renderAllSales();renderActivity();buildTeamGrid();
+        if(openDealsView==='bonus'&&document.getElementById('open-deals-modal').classList.contains('on'))showBonusDeals();
         if(openDealsView==='stale'&&document.getElementById('open-deals-modal').classList.contains('on'))showStaleDeals();
       }else{renderMyMetrics(currentUser);renderDayHistory(currentUser);renderMySales(currentUser);}
     },30000);

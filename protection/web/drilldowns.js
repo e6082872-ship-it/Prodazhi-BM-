@@ -12,7 +12,7 @@ function managerMetricDetails(data,id,kind,month){
   }else if(kind==='av'||kind==='avCount'){
     records=closed.filter(s=>s.type==='АВ');field='margin';money=kind!=='avCount';
   }else if(kind==='bonus'){
-    records=closed.filter(s=>Number(s.bonus||0)!==0);field='bonus';
+    records=closed.filter(s=>Number(s.bonus||0)>0||Number(s.bonusPaidAmount||0)>0).map(s=>({...s,bonusDue:bonusDue(s)}));field='bonusDue';
   }else if(kind==='open'){
     records=sales.filter(s=>s.status==='В работе'||s.status==='Аванс получен');field='sum';allPeriods=true;money=false;
   }else if(kind==='reimburse'){
@@ -40,9 +40,12 @@ function renderManagerMetricDetails(model){
   if(model.activity){
     html+='<div style="overflow-x:auto"><table style="table-layout:auto;min-width:620px"><thead><tr><th>Дата</th><th>Новые</th><th>Повторные</th><th>Контакты</th><th>Брони</th><th>Объявления</th><th>Комментарий</th></tr></thead><tbody>';
     for(const a of model.records)html+='<tr>'+td(fmtDate(a.date),true)+td(Number(a.newc||0),true)+td(Number(a.rep||0),true)+td(Number(a.newc||0)+Number(a.rep||0),true)+td(Number(a.book||0),true)+td(Number(a.ads||0)+Number(a.upd||0),true)+td(a.comm||'—')+'</tr>';
+  }else if(model.kind==='bonus'){
+    html+='<div style="overflow-x:auto"><table><thead><tr><th>Дата закрытия</th><th>Компания</th><th>Менеджер</th><th>Клиент / техника</th><th>Начислено</th><th>Выплачено</th><th>Остаток</th><th>Статус выплаты</th></tr></thead><tbody>';
+    for(const s of model.records)html+='<tr>'+td(fmtDate(saleDate(s)))+td(saleCompany(s))+td(mgrById(s.mgr)?.name||s.mgr)+td((s.client||'—')+' · '+(s.tech||'—'))+td(amount(s.bonus))+td(amount(s.bonusPaidAmount))+td(amount(bonusDue(s)))+'<td>'+bonusPaymentControls(s)+'</td></tr>';
   }else{
-    const extraField=['bonus','reimburse','investorShare'].includes(model.field)?model.field:'margin';
-    const extra={bonus:'Бонус',reimburse:'К возврату',investorShare:'Доля инвестора',margin:'Маржа'}[extraField];
+    const extraField=['bonus','reimburse','investorShare','asShare'].includes(model.field)?model.field:'margin';
+    const extra={bonus:'Бонус',reimburse:'К возврату',investorShare:'Доля инвестора',margin:'Маржа',asShare:'Доля АС'}[extraField];
     html+='<div style="overflow-x:auto"><table style="table-layout:auto;min-width:740px"><thead><tr><th>Дата сделки</th><th>Отгрузка</th>'+(model.team?'<th>Менеджер</th>':'')+'<th>Компания</th><th>Клиент</th><th>Техника</th><th>Сумма</th><th>'+extra+'</th><th>Тип</th><th>Статус</th></tr></thead><tbody>';
     for(const s of model.records)html+='<tr>'+td(fmtDate(s.date),true)+td(fmtDate(s.shipDate)||'—',true)+(model.team?td(mgrById(s.mgr)?.name||s.mgr):'')+td(saleCompany(s))+td(s.client||'—')+td(s.tech||'—')+td(amount(s.sum),true)+td(amount(s[extraField]),true)+td(s.type||'—')+td(s.status||'—')+'</tr>';
   }
@@ -54,6 +57,7 @@ function showManagerMetric(id,kind,month,trigger){
   if(!actor||currentUser!==actor.profile||actor.profile!=='boss'&&actor.profile!==id){showProtectionMessage('Нет доступа к этому показателю. Войдите в свой кабинет.');return;}
   const model=managerMetricDetails(db,id,kind,month);
   managerMetricTrigger=trigger||document.activeElement;
+  document.getElementById('manager-metric-modal').dataset.paymentKind='manager';document.getElementById('manager-metric-modal').dataset.paymentManager=id;
   document.getElementById('manager-metric-title').textContent=model.title+' — '+mgrById(id).name;
   document.getElementById('manager-metric-content').innerHTML=renderManagerMetricDetails(model);
   document.getElementById('manager-metric-modal').classList.add('on');

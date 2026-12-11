@@ -82,8 +82,8 @@ test('team finance separates sales, AV, halves of the month, company margins and
  {mgr:'felix',status:'В работе',type:'Безнал',date:'2026-10-01',ts:2000000000000-15*86400000},
  {mgr:'ilya',status:'Аванс получен',type:'Безнал',date:'2026-10-02',ts:2000000000000-14*86400000},
  {mgr:'ilya',status:'Закрыта',type:'Безнал',date:'2026-10-01',sum:999,bonus:999,reimburse:30}];`);
- for(const [key,total]of Object.entries({revenue:600,sales:3,margin:140,marginKT:90,marginAS:50,av:40,bonus:53,bonusFirst:25,bonusSecond:28,investor:12,reimburse:50,open:2,stale:1}))assert.equal(c.run(`teamFinanceMetric(db,'${key}','2026-11',2000000000000).total`),total,key);
- const html=c.run("renderManagerMetricDetails(teamFinanceMetric(db,'bonusFirst','2026-11',2000000000000))");assert.ok(html.includes('Вся команда'));assert.ok(html.includes('<th>Менеджер</th>'));assert.ok(html.includes('Филипп'));assert.ok(!html.includes('openEditModal'));
+ for(const [key,total]of Object.entries({revenue:600,sales:3,margin:140,marginKT:90,marginAS:50,av:40,bonus:53,asShareFirst:0,asShareSecond:28,investor:12,reimburse:50,open:2,stale:1}))assert.equal(c.run(`teamFinanceMetric(db,'${key}','2026-11',2000000000000).total`),total,key);
+ const html=c.run("renderManagerMetricDetails(teamFinanceMetric(db,'bonus','2026-11',2000000000000))");assert.ok(html.includes('Вся команда'));assert.ok(html.includes('<th>Менеджер</th>'));assert.ok(html.includes('Филипп'));assert.ok(!html.includes('openEditModal'));
 });
 test('shared financial projection omits private contact details, purchase prices and history',()=>{
  const state=convert({sales:[{...sale,purchase:70,contactPhone:'PRIVATE_PHONE',contactName:'PRIVATE_CONTACT',comm:'PRIVATE_COMMENT'}],activity:[],plans:{}});
@@ -119,4 +119,48 @@ test('boss and shared stale counts use last status change, ignore completed deal
  assert.deepEqual(Array.from(c.run('db.sales.filter(s=>isStaleSale(s)).map(s=>s.id)')),['old']);assert.equal(c.run("teamFinanceMetric(db,'stale','2026-11',statusNow).total"),1);
  c.run('db.sales[1].statusChangedAt=statusNow;renderBossMetrics()');assert.ok(!c.el('boss-metrics').innerHTML.includes('Зависшие сделки'));assert.equal(c.run("teamFinanceMetric(db,'stale','2026-11',statusNow).total"),0);
  c.run('db.sales[2].statusChangedAt--');assert.equal(c.run('isStaleSale(db.sales[2])'),true);
+});
+
+test('bonus payments are owner-only, timestamped, retryable and reversible without changing accrual or margin',()=>{
+ const original={...sale,bonus:50,company:'АС',investorShare:5};const profiles=convert({sales:[original]}).profiles;
+ const change={profile:'ilya',kind:'sales',id:'s1',before:original,after:{...original,bonusPaidAmount:50}};
+ const actor={uid:'owner',profile:'boss'},stamp={'.sv':'timestamp'};
+ assert.throws(()=>makeUpdates(profiles,{},[change],{uid:'ilya',profile:'ilya'},'pay_1',stamp),/руководитель/);
+ const paid=makeUpdates(profiles,{},[change],actor,'pay_1',stamp),v=paid['spark/profiles/ilya/sales/s1/versions/1'];
+ assert.equal(v.payload.bonus,50);assert.equal(v.payload.margin,20);assert.deepEqual(v.payload.bonusPaidAt,stamp);assert.equal(paid['spark/teamView/sales/ilya/s1'].bonusPaidAmount,50);
+ const state=structuredClone(profiles);state.ilya.sales.s1={head:1,versions:{...state.ilya.sales.s1.versions,1:{...v,at:123,payload:{...v.payload,bonusPaidAt:123}}}};
+ assert.deepEqual(makeUpdates(state,{},[change],actor,'pay_1',456),{});
+ const before=state.ilya.sales.s1.versions[1].payload;
+ const note=makeUpdates(state,{},[{...change,before,after:{...before,comm:'note'}}],{uid:'ilya',profile:'ilya'},'note',456);
+ assert.equal(note['spark/profiles/ilya/sales/s1/versions/2'].payload.bonusPaidAt,123);
+ const undo=makeUpdates(state,{},[{...change,before,after:{...before,bonusPaidAmount:0}}],actor,'undo',456);
+ assert.equal(undo['spark/profiles/ilya/sales/s1/versions/2'].payload.bonusPaidAmount,0);assert.equal(undo['spark/profiles/ilya/sales/s1/versions/2'].payload.bonusPaidAt,456);
+ assert.throws(()=>makeUpdates(profiles,{},[{...change,after:{...original,bonusPaidAmount:51}}],actor,'overpay',123),/сумму/);
+ assert.throws(()=>makeUpdates(profiles,{},[{...change,after:{...original,status:'В работе',bonusPaidAmount:50}}],actor,'open',123),/сумму/);
+});
+test('paid bonus balances reconcile in owner, personal and shared totals while retaining payment history',()=>{
+ const c=protectedPage();c.run(`currentMonth=()=> '2026-12';db.sales=[
+ {id:'a',mgr:'ilya',status:'Закрыта',company:'АС',type:'Безнал',date:'2026-12-01',bonus:100,bonusPaidAmount:100,bonusPaidAt:123,margin:300},
+ {id:'b',mgr:'ilya',status:'Закрыта',company:'АС',type:'Безнал',date:'2026-12-02',bonus:80,bonusPaidAmount:30,bonusPaidAt:124,margin:200},
+ {id:'c',mgr:'ilya',status:'Закрыта',company:'АС',type:'АВ',date:'2026-12-03',bonus:20,margin:100},
+ {id:'d',mgr:'ilya',status:'В работе',company:'АС',date:'2026-12-03',bonus:999}];renderBossMetrics();`);
+ assert.equal(c.run("calcKpd('ilya','2026-12').bonus"),70);assert.equal(c.run("teamFinanceMetric(db,'bonus','2026-12').total"),70);assert.equal(c.run("managerMetricDetails(db,'ilya','bonus','2026-12').total"),70);
+ assert.ok(c.el('boss-metrics').innerHTML.includes('<div class="m-v">₽70</div><div class="m-l">Бонусы всего</div>'));
+ assert.ok(!c.el('boss-metrics').innerHTML.includes('К выплате до 15'));assert.ok(!c.el('boss-metrics').innerHTML.includes('К выплате с 15'));
+ const detail=c.run("renderManagerMetricDetails(teamFinanceMetric(db,'bonus','2026-12'))");assert.ok(detail.includes('Начислено'));assert.ok(detail.includes('Выплачено'));assert.ok(detail.includes('Остаток'));assert.ok(!detail.includes('onclick="setBonusPaid'));
+ c.run("secureAuth={getIdentity:()=>({profile:'boss'})};currentUser='boss'");assert.ok(c.run("renderManagerMetricDetails(teamFinanceMetric(db,'bonus','2026-12'))").includes('onclick="setBonusPaid'));
+ c.run("db.sales[1].bonus=10");assert.equal(c.run('bonusDue(db.sales[1])'),0);assert.ok(c.run('bonusPaymentControls(db.sales[1])').includes('больше начисленного'));
+});
+test('AS share uses the agreed formula and closing-date boundary including negative shares',()=>{
+ const c=protectedPage();c.run(`db.sales=[
+ {mgr:'ilya',company:'АС',status:'Закрыта',type:'Безнал',date:'2026-11-30',shipDate:'2026-12-14',margin:1000,bonus:100,investorShare:400},
+ {mgr:'ilya',company:'АС-Три-С',status:'Закрыта',type:'Безнал',date:'2026-12-01',shipDate:'2026-12-15',margin:2000,bonus:200,investorShare:600},
+ {mgr:'ilya',company:'Три-С',status:'Закрыта',type:'Безнал',date:'2026-12-31',margin:100,bonus:20,investorShare:100},
+ {mgr:'ilya',company:'КТ',status:'Закрыта',type:'Безнал',date:'2026-12-01',margin:999,investorShare:1},
+ {mgr:'ilya',company:'АС',status:'Закрыта',type:'АВ',date:'2026-12-01',margin:999,investorShare:1},
+ {mgr:'ilya',company:'АС',status:'В работе',type:'Безнал',date:'2026-12-01',margin:999,investorShare:1},
+ {mgr:'ilya',company:'АС',status:'Закрыта',type:'Безнал',date:'2026-12-01',margin:999,investorShare:0}];`);
+ assert.equal(c.run("teamFinanceMetric(db,'asShareFirst','2026-12').total"),500);assert.equal(c.run("teamFinanceMetric(db,'asShareSecond','2026-12').total"),1180);
+ assert.equal(c.run("teamFinanceMetric(db,'asShareSecond','2026-12').records.length"),2);
+ c.run('db.sales[0].bonusPaidAmount=100');assert.equal(c.run("teamFinanceMetric(db,'asShareFirst','2026-12').total"),500);
 });

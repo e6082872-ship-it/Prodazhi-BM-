@@ -2,7 +2,7 @@
   "version": 1,
   "source": "crm",
   "title": "Общая CRM",
-  "revision": "2026-12-08.1",
+  "revision": "2026-12-11.1",
   "sections": [
     {
       "id": "results",
@@ -83,15 +83,246 @@
         },
         {
           "id": "bonus",
-          "title": "Бонусы начислено",
+          "title": "Бонусы всего",
           "type": "metric",
           "topic": "managers",
           "scope": "month",
           "format": "rub",
           "value": {
-            "field": "metrics.bonus"
+            "field": "metrics.bonusDue"
           },
-          "note": ""
+          "note": "Остаток к выплате. Выплаты отмечает руководитель в CRM.",
+          "detail": {
+            "data": "sales",
+            "where": [
+              {
+                "field": "status",
+                "eq": "Закрыта"
+              },
+              {
+                "field": "date",
+                "month": true
+              }
+            ],
+            "columns": [
+              {
+                "label": "Дата закрытия",
+                "field": "date",
+                "format": "date"
+              },
+              {
+                "label": "Менеджер",
+                "field": "mgr",
+                "format": "text"
+              },
+              {
+                "label": "Компания",
+                "field": "company",
+                "format": "text"
+              },
+              {
+                "label": "Техника",
+                "field": "tech",
+                "format": "text"
+              },
+              {
+                "label": "Начислено",
+                "field": "bonus",
+                "format": "rub"
+              },
+              {
+                "label": "Выплачено",
+                "field": "bonusPaidAmount",
+                "format": "rub"
+              },
+              {
+                "label": "Остаток",
+                "field": "bonusDue",
+                "format": "rub"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "as-share-payments",
+      "title": "Оплата доли АС",
+      "note": "Инвесторские сделки. Дата закрытия — отгрузка; если не заполнена, дата сделки. Отметки выплат бонусов не меняют начисленный бонус в формуле доли АС.",
+      "blocks": [
+        {
+          "id": "as-share-1",
+          "title": "Оплата доли АС до 15",
+          "type": "metric",
+          "topic": "payments",
+          "scope": "month",
+          "format": "rub",
+          "value": {
+            "field": "metrics.asShareFirst"
+          },
+          "note": "1–14 число по дате закрытия. Маржа − бонус − доля инвестора.",
+          "detail": {
+            "data": "sales",
+            "where": [
+              {
+                "field": "status",
+                "eq": "Закрыта"
+              },
+              {
+                "field": "date",
+                "month": true
+              },
+              {
+                "field": "closingHalf",
+                "eq": 1
+              },
+              {
+                "field": "type",
+                "ne": "АВ"
+              },
+              {
+                "field": "company",
+                "in": [
+                  "АС",
+                  "АС-Три-С",
+                  "Три-С"
+                ]
+              },
+              {
+                "field": "investorShare",
+                "ne": 0
+              }
+            ],
+            "columns": [
+              {
+                "label": "Дата закрытия",
+                "field": "date",
+                "format": "date"
+              },
+              {
+                "label": "Менеджер",
+                "field": "mgr",
+                "format": "text"
+              },
+              {
+                "label": "Компания",
+                "field": "company",
+                "format": "text"
+              },
+              {
+                "label": "Техника",
+                "field": "tech",
+                "format": "text"
+              },
+              {
+                "label": "Маржа",
+                "field": "margin",
+                "format": "rub"
+              },
+              {
+                "label": "Бонус начислен",
+                "field": "bonus",
+                "format": "rub"
+              },
+              {
+                "label": "Доля инвестора",
+                "field": "investorShare",
+                "format": "rub"
+              },
+              {
+                "label": "Доля АС",
+                "field": "asShare",
+                "format": "rub"
+              }
+            ]
+          }
+        },
+        {
+          "id": "as-share-2",
+          "title": "Оплата доли АС с 15",
+          "type": "metric",
+          "topic": "payments",
+          "scope": "month",
+          "format": "rub",
+          "value": {
+            "field": "metrics.asShareSecond"
+          },
+          "note": "15–конец месяца по дате закрытия. Маржа − бонус − доля инвестора.",
+          "detail": {
+            "data": "sales",
+            "where": [
+              {
+                "field": "status",
+                "eq": "Закрыта"
+              },
+              {
+                "field": "date",
+                "month": true
+              },
+              {
+                "field": "closingHalf",
+                "eq": 2
+              },
+              {
+                "field": "type",
+                "ne": "АВ"
+              },
+              {
+                "field": "company",
+                "in": [
+                  "АС",
+                  "АС-Три-С",
+                  "Три-С"
+                ]
+              },
+              {
+                "field": "investorShare",
+                "ne": 0
+              }
+            ],
+            "columns": [
+              {
+                "label": "Дата закрытия",
+                "field": "date",
+                "format": "date"
+              },
+              {
+                "label": "Менеджер",
+                "field": "mgr",
+                "format": "text"
+              },
+              {
+                "label": "Компания",
+                "field": "company",
+                "format": "text"
+              },
+              {
+                "label": "Техника",
+                "field": "tech",
+                "format": "text"
+              },
+              {
+                "label": "Маржа",
+                "field": "margin",
+                "format": "rub"
+              },
+              {
+                "label": "Бонус начислен",
+                "field": "bonus",
+                "format": "rub"
+              },
+              {
+                "label": "Доля инвестора",
+                "field": "investorShare",
+                "format": "rub"
+              },
+              {
+                "label": "Доля АС",
+                "field": "asShare",
+                "format": "rub"
+              }
+            ]
+          }
         }
       ]
     },
@@ -130,8 +361,18 @@
               "format": "rub"
             },
             {
-              "label": "Бонус",
+              "label": "Бонус начислен",
               "field": "bonus",
+              "format": "rub"
+            },
+            {
+              "label": "Выплачено",
+              "field": "bonusPaid",
+              "format": "rub"
+            },
+            {
+              "label": "Остаток",
+              "field": "bonusDue",
               "format": "rub"
             },
             {

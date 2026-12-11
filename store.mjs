@@ -1,4 +1,4 @@
-import {view,differences,makeUpdates,history,current,teamFinanceData} from './model.mjs?v=1fc64018bcec';
+import {view,differences,makeUpdates,history,current,teamFinanceData} from './model.mjs?v=1606deb5e907';
 export function createStore(sdk,database,actor){
  let profiles={},claims={},teamView={},closed=false,failure=null,teamFailure=null;
  const stops=[];

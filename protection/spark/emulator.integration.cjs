@@ -134,6 +134,30 @@ async function main(){
   for(const [version,data]of Object.entries(originalCompanyRecord.versions))assert.deepEqual(record.versions[version],data);
  }
  companyStore.close();console.log('PASS both investor company labels save atomically to private history and shared finance; all other fields and old versions preserved');
+
+ // Real SDK writes test both client checks and rules, including a forged direct manager write.
+ const paymentsOwner=createStore(sdk,clients.boss,{profile:'boss',uid:'boss'});
+ let paymentBefore=(await paymentsOwner.read()).data,paymentAfter=structuredClone(paymentBefore),paymentSale=paymentAfter.sales.find(s=>s.id==='sale1');
+ paymentSale.status='Закрыта';paymentSale.bonus=50;
+ await paymentsOwner.save({id:'prepare_bonus',action:'save',before:paymentBefore,after:paymentAfter});
+ paymentBefore=(await paymentsOwner.read()).data;paymentAfter=structuredClone(paymentBefore);paymentAfter.sales.find(s=>s.id==='sale1').bonusPaidAmount=50;
+ const paymentRequest={id:'pay_bonus',action:'save',before:paymentBefore,after:paymentAfter};await paymentsOwner.save(paymentRequest);
+ let paymentRecord=await get('boss','spark/profiles/ilya/sales/sale1'),paymentPayload=paymentRecord.versions[paymentRecord.head].payload;
+ assert.equal(paymentPayload.bonusPaidAmount,50);assert.equal(paymentPayload.bonusPaidAt,paymentRecord.versions[paymentRecord.head].at);
+ assert.equal((await get('artg','spark/teamView/sales/ilya/sale1')).bonusPaidAmount,50);
+ const paymentHead=paymentRecord.head;await paymentsOwner.save(paymentRequest);assert.equal(await get('boss','spark/profiles/ilya/sales/sale1/head'),paymentHead);
+ const paymentState=(await admin.ref('spark').get()).val();
+ const forgePayment=makeUpdates(paymentState.profiles,paymentState.claims,[{profile:'ilya',kind:'sales',id:'sale1',before:paymentPayload,after:{...paymentPayload,bonusPaidAmount:0}}],{profile:'boss',uid:'boss'},'forge_payment',sdk.serverTimestamp());
+ const paymentPath='spark/profiles/ilya/sales/sale1/versions/'+(paymentHead+1);
+ forgePayment[paymentPath].uid='ilya';await assert.rejects(()=>put('ilya',forgePayment));
+ const erasePayment=makeUpdates(paymentState.profiles,paymentState.claims,[{profile:'ilya',kind:'sales',id:'sale1',before:paymentPayload,after:{...paymentPayload,comm:'safe note'}}],{profile:'ilya',uid:'ilya'},'erase_payment',sdk.serverTimestamp());
+ delete erasePayment[paymentPath].payload.bonusPaidAmount;delete erasePayment[paymentPath].payload.bonusPaidAt;delete erasePayment['spark/teamView/sales/ilya/sale1'].bonusPaidAmount;delete erasePayment['spark/teamView/sales/ilya/sale1'].bonusPaidAt;
+ await assert.rejects(()=>put('ilya',erasePayment));
+ const paymentSafe=makeUpdates(paymentState.profiles,paymentState.claims,[{profile:'ilya',kind:'sales',id:'sale1',before:paymentPayload,after:{...paymentPayload,comm:'safe note'}}],{profile:'ilya',uid:'ilya'},'keep_payment',sdk.serverTimestamp());await put('ilya',paymentSafe);
+ assert.equal((await get('artg','spark/teamView/sales/ilya/sale1')).bonusPaidAmount,50);
+ paymentBefore=(await paymentsOwner.read()).data;paymentAfter=structuredClone(paymentBefore);paymentAfter.sales.find(s=>s.id==='sale1').bonusPaidAmount=0;await paymentsOwner.save({id:'undo_bonus',action:'save',before:paymentBefore,after:paymentAfter});
+ paymentRecord=await get('boss','spark/profiles/ilya/sales/sale1');assert.equal(paymentRecord.versions[paymentRecord.head].payload.bonusPaidAmount,0);assert.equal(paymentRecord.versions[paymentHead].payload.bonusPaidAmount,50);paymentsOwner.close();
+ console.log('PASS paid bonus is owner-only, server-timestamped, atomic, retryable, reversible, immutable in history and preserved by manager edits');
  await admin.ref('spark/access/ilya/enabled').set(false);await assert.rejects(()=>get('ilya','spark/profiles/ilya'));await assert.rejects(()=>get('ilya','spark/teamView'));
  console.log('PASS revoked account loses access');
  await Promise.all(apps.map(deleteApp));
