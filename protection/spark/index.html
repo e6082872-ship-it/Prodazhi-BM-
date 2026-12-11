@@ -652,7 +652,7 @@ function fmtDate(d) { if (!d) return ''; const p = d.split('-'); return p[2] + '
 function mgrById(id) { return MANAGERS.find(m => m.id === id); }
 const SALE_COMPANIES = ['КТ','АС','Три-С','АС-Три-С'];
 function saleCompany(s) { return s.company === 'БМ' ? 'КТ' : s.company || 'КТ'; }
-function inMarginGroup(s, group) { return group === 'АС' ? ['АС','АС-Три-С'].includes(saleCompany(s)) : saleCompany(s) === group; }
+function inMarginGroup(s, group) { return group === 'АС' ? ['АС','АС-Три-С','Три-С'].includes(saleCompany(s)) : saleCompany(s) === group; }
 function countsInTurnover(s) { return s.type !== 'АВ' && saleCompany(s) !== 'Три-С'; }
 function saleTurnover(s) { return countsInTurnover(s) ? Number(s.sum || 0) : 0; }
 function bonusDue(s) { return Math.max(0,Number(s.bonus||0)-Number(s.bonusPaidAmount||0)); }
@@ -1298,12 +1298,6 @@ function renderBossMetrics() {
     <div class="m" onclick="showMarginDeals(null)" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(totalMarg)}</div><div class="m-l">Маржа (всего)</div><div class="m-s" style="color:#378ADD">${marginPct !== null ? 'план '+marginPct+'% · ' : ''}↗ нажмите</div></div>
     <div class="m" onclick="showMarginDeals('КТ')" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(bmMarg)}</div><div class="m-l">Маржа КТ</div><div class="m-s" style="color:#378ADD">${bmCnt} прод. · ↗ нажмите</div></div>
     <div class="m" onclick="showMarginDeals('АС')" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(asMarg)}</div><div class="m-l">Маржа АС</div><div class="m-s" style="color:#378ADD">${asCnt} прод. · ↗ нажмите</div></div>
-    ${['Три-С'].map(company => {
-      const deals = closedSales.filter(s => saleCompany(s) === company);
-      if (!deals.length) return '';
-      const margin = deals.reduce((n,s) => n + Number(s.margin||0), 0);
-      return `<button type="button" class="m" onclick="showMarginDeals('${company}')" style="font:inherit;color:inherit;cursor:pointer;border:1px solid #e0e0e0"><div class="m-v">₽${fmt(margin)}</div><div class="m-l">Маржа ${company}</div><div class="m-s">${deals.length} прод.</div></button>`;
-    }).join('')}
     <div class="m" onclick="showAVDeals()" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(totalMargAV)}</div><div class="m-l">АВ</div><div class="m-s" style="color:#378ADD">↗ нажмите</div></div>
     <div class="m" onclick="showBonusDeals(null)" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(totalBonus)}</div><div class="m-l">Бонусы всего</div><div class="m-s" style="color:#378ADD">Начислено за месяц · ↗ нажмите</div></div>
     ${reimburseTotal > 0 ? `<div class="m" onclick="showReimburseDeals()" style="cursor:pointer;border:2px solid #f0a500;border-radius:10px;background:#fff8ea;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v" style="color:#b8860b">₽${fmt(reimburseTotal)}</div><div class="m-l" style="color:#b8860b">К возврату менеджерам</div><div class="m-s" style="color:#b8860b">${reimburseDeals.length} записей · ↗ нажмите</div></div>` : ''}
@@ -1621,7 +1615,7 @@ function renderAllSales() {
   const closed = sales.filter(s => s.status === 'Закрыта');
   const totalRev  = closed.reduce((s,x) => s + saleTurnover(x), 0);
   const totalMarg = closed.reduce((s,x) => s + Number(x.margin||0), 0);
-  const byCompany = ['КТ','АС','Три-С'].map(company => {
+  const byCompany = ['КТ','АС'].map(company => {
     const deals = closed.filter(s => inMarginGroup(s, company));
     if (!deals.length) return '';
     const margin = deals.reduce((n,s) => n + Number(s.margin||0), 0);
@@ -1905,6 +1899,7 @@ function showMarginDeals(company) {
       }).join('') +
     '</tbody></table></div>';
   }
+  if(company==='АС')el.innerHTML='<p style="margin-bottom:12px;color:#666">Маржа АС включает продажи АС и АС-Три-С, а также долю АС от сделок Три-С. Каждая сделка учитывается один раз; исходная компания видна в таблице.</p>'+el.innerHTML;
   document.getElementById('open-deals-modal').classList.add('on');
 }
 
@@ -2715,13 +2710,12 @@ onMonthChange=function(){metricOriginalMonthChange();if(currentUser==='boss'&&me
 let teamFinanceSnapshot=null,teamFinanceRequest=0;
 function teamFinanceMetric(data,kind,month,now=Date.now()){
   const closed=filterSalesByMonth(data.sales.filter(s=>s.status==='Закрыта'),month),normal=closed.filter(s=>s.type!=='АВ');
-  const labels={revenue:'Оборот',sales:'Продаж закрыто',open:'Текущих сделок',stale:'Зависшие сделки',margin:'Маржа (всего)',marginKT:'Маржа КТ',marginAS:'Маржа АС',marginTriS:'Маржа Три-С',av:'АВ',bonus:'Бонусы всего',asShareFirst:'Оплата доли АС до 15',asShareSecond:'Оплата доли АС с 15',reimburse:'К возврату менеджерам',investor:'Доля инвестора',missingShip:'Без даты отгрузки'};
+  const labels={revenue:'Оборот',sales:'Продаж закрыто',open:'Текущих сделок',stale:'Зависшие сделки',margin:'Маржа (всего)',marginKT:'Маржа КТ',marginAS:'Маржа АС',av:'АВ',bonus:'Бонусы всего',asShareFirst:'Оплата доли АС до 15',asShareSecond:'Оплата доли АС с 15',reimburse:'К возврату менеджерам',investor:'Доля инвестора',missingShip:'Без даты отгрузки'};
   if(!labels[kind])throw Error('Неизвестный показатель.');
   let rows,field='margin',money=true,allPeriods=false,note='';
   if(['revenue','sales','margin'].includes(kind)){rows=normal;field=kind==='margin'?'margin':'sum';money=kind!=='sales';if(kind==='revenue'){rows=rows.filter(countsInTurnover);note='Прямые сделки «Три-С» и АВ в оборот не входят. Сделки «АС-Три-С» учитываются.';}}
   else if(kind==='marginKT')rows=normal.filter(s=>['КТ','БМ'].includes(s.company||'КТ'));
-  else if(kind==='marginAS'){rows=normal.filter(s=>inMarginGroup(s,'АС'));note='Включает компании АС и АС-Три-С.';}
-  else if(kind==='marginTriS')rows=normal.filter(s=>saleCompany(s)==='Три-С');
+  else if(kind==='marginAS'){rows=normal.filter(s=>inMarginGroup(s,'АС'));note='Включает продажи АС и АС-Три-С, а также долю АС от сделок Три-С. Каждая сделка учтена один раз.';}
   else if(kind==='av')rows=closed.filter(s=>s.type==='АВ');
   else if(kind==='bonus'){rows=closed.filter(s=>Number(s.bonus||0)>0||Number(s.bonusPaidAmount||0)>0).map(s=>({...s,bonusDue:bonusDue(s)}));field='bonus';note='Все начисленные бонусы за период. Внутри — выплаченные и невыплаченные.';}
   else if(kind==='asShareFirst'||kind==='asShareSecond'){const half=kind==='asShareFirst'?'first':'second';rows=normal.filter(s=>isASInvestorSale(s)&&asShareInHalf(s,half)).map(s=>({...s,asShare:asInvestorShare(s)}));field='asShare';note='Доля АС = маржа инвесторской сделки, без вычитания бонуса и доли инвестора. По дате закрытия: '+(half==='first'?'1–14':'15–конец месяца')+'.';}
@@ -2758,12 +2752,11 @@ async function renderTeamFinance(){
     managerInput.innerHTML='<option value="">Все менеджеры</option>'+MANAGERS.map(m=>`<option value="${m.id}">${safeText(m.name)}</option>`).join('');managerInput.value=selectedManager;
     const scoped=filterTeamFinance(data,selectedManager);
     const month=monthInput.value,plan=MANAGERS.reduce((n,m)=>n+Number(scoped.plans[m.id+'_'+month]?.margin||0),0);
-    const kinds=['revenue','sales','open','stale','margin','marginKT','marginAS','marginTriS','av','bonus','asShareFirst','asShareSecond','reimburse','investor','missingShip'];
+    const kinds=['revenue','sales','open','stale','margin','marginKT','marginAS','av','bonus','asShareFirst','asShareSecond','reimburse','investor','missingShip'];
     container.innerHTML='<div class="metrics">'+kinds.map(kind=>{
       const metric=teamFinanceMetric(scoped,kind,month);let sub='';
-      if(['marginTriS'].includes(kind)&&!metric.records.length)return '';
       if(kind==='margin'&&plan>0)sub='план '+Math.round(metric.total/plan*100)+'%';
-      else if(['marginKT','marginAS','marginTriS','reimburse','investor'].includes(kind))sub='Записей: '+metric.records.length;
+      else if(['marginKT','marginAS','reimburse','investor'].includes(kind))sub='Записей: '+metric.records.length;
       else if(kind==='stale')sub='без смены статуса >14 дней';
       return `<button type="button" class="m metric-drilldown" onclick="showTeamFinanceMetric('${kind}')" aria-haspopup="dialog" aria-controls="manager-metric-modal"><div class="m-v">${metric.money?'₽':''}${fmt(metric.total)}</div><div class="m-l">${metric.title}</div>${sub?'<div class="m-s">'+sub+'</div>':''}</button>`;
     }).join('')+'</div>';

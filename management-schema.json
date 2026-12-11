@@ -2,7 +2,7 @@
   "version": 1,
   "source": "crm",
   "title": "Общая CRM",
-  "revision": "2026-12-11.2",
+  "revision": "2026-12-11.3",
   "sections": [
     {
       "id": "results",
@@ -53,9 +53,87 @@
           "scope": "month",
           "format": "rub",
           "value": {
-            "field": "metrics.asMargin"
+            "op": "sum",
+            "data": "sales",
+            "where": [
+              {
+                "field": "status",
+                "eq": "Закрыта"
+              },
+              {
+                "field": "type",
+                "ne": "АВ"
+              },
+              {
+                "field": "company",
+                "in": [
+                  "АС",
+                  "АС-Три-С",
+                  "Три-С"
+                ]
+              },
+              {
+                "field": "date",
+                "month": true
+              }
+            ],
+            "value": {
+              "row": "margin"
+            }
           },
-          "note": "Включая АС-Три-С"
+          "note": "Продажи АС и АС-Три-С плюс доля АС от сделок Три-С. Без повторного учёта.",
+          "detail": {
+            "data": "sales",
+            "where": [
+              {
+                "field": "status",
+                "eq": "Закрыта"
+              },
+              {
+                "field": "type",
+                "ne": "АВ"
+              },
+              {
+                "field": "company",
+                "in": [
+                  "АС",
+                  "АС-Три-С",
+                  "Три-С"
+                ]
+              },
+              {
+                "field": "date",
+                "month": true
+              }
+            ],
+            "columns": [
+              {
+                "label": "Дата закрытия",
+                "field": "date",
+                "format": "date"
+              },
+              {
+                "label": "Менеджер",
+                "field": "mgr",
+                "format": "text"
+              },
+              {
+                "label": "Компания",
+                "field": "company",
+                "format": "text"
+              },
+              {
+                "label": "Техника",
+                "field": "tech",
+                "format": "text"
+              },
+              {
+                "label": "Маржа АС",
+                "field": "margin",
+                "format": "rub"
+              }
+            ]
+          }
         },
         {
           "id": "kt-margin",

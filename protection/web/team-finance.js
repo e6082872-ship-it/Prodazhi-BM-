@@ -2,13 +2,12 @@
 let teamFinanceSnapshot=null,teamFinanceRequest=0;
 function teamFinanceMetric(data,kind,month,now=Date.now()){
   const closed=filterSalesByMonth(data.sales.filter(s=>s.status==='Закрыта'),month),normal=closed.filter(s=>s.type!=='АВ');
-  const labels={revenue:'Оборот',sales:'Продаж закрыто',open:'Текущих сделок',stale:'Зависшие сделки',margin:'Маржа (всего)',marginKT:'Маржа КТ',marginAS:'Маржа АС',marginTriS:'Маржа Три-С',av:'АВ',bonus:'Бонусы всего',asShareFirst:'Оплата доли АС до 15',asShareSecond:'Оплата доли АС с 15',reimburse:'К возврату менеджерам',investor:'Доля инвестора',missingShip:'Без даты отгрузки'};
+  const labels={revenue:'Оборот',sales:'Продаж закрыто',open:'Текущих сделок',stale:'Зависшие сделки',margin:'Маржа (всего)',marginKT:'Маржа КТ',marginAS:'Маржа АС',av:'АВ',bonus:'Бонусы всего',asShareFirst:'Оплата доли АС до 15',asShareSecond:'Оплата доли АС с 15',reimburse:'К возврату менеджерам',investor:'Доля инвестора',missingShip:'Без даты отгрузки'};
   if(!labels[kind])throw Error('Неизвестный показатель.');
   let rows,field='margin',money=true,allPeriods=false,note='';
   if(['revenue','sales','margin'].includes(kind)){rows=normal;field=kind==='margin'?'margin':'sum';money=kind!=='sales';if(kind==='revenue'){rows=rows.filter(countsInTurnover);note='Прямые сделки «Три-С» и АВ в оборот не входят. Сделки «АС-Три-С» учитываются.';}}
   else if(kind==='marginKT')rows=normal.filter(s=>['КТ','БМ'].includes(s.company||'КТ'));
-  else if(kind==='marginAS'){rows=normal.filter(s=>inMarginGroup(s,'АС'));note='Включает компании АС и АС-Три-С.';}
-  else if(kind==='marginTriS')rows=normal.filter(s=>saleCompany(s)==='Три-С');
+  else if(kind==='marginAS'){rows=normal.filter(s=>inMarginGroup(s,'АС'));note='Включает продажи АС и АС-Три-С, а также долю АС от сделок Три-С. Каждая сделка учтена один раз.';}
   else if(kind==='av')rows=closed.filter(s=>s.type==='АВ');
   else if(kind==='bonus'){rows=closed.filter(s=>Number(s.bonus||0)>0||Number(s.bonusPaidAmount||0)>0).map(s=>({...s,bonusDue:bonusDue(s)}));field='bonus';note='Все начисленные бонусы за период. Внутри — выплаченные и невыплаченные.';}
   else if(kind==='asShareFirst'||kind==='asShareSecond'){const half=kind==='asShareFirst'?'first':'second';rows=normal.filter(s=>isASInvestorSale(s)&&asShareInHalf(s,half)).map(s=>({...s,asShare:asInvestorShare(s)}));field='asShare';note='Доля АС = маржа инвесторской сделки, без вычитания бонуса и доли инвестора. По дате закрытия: '+(half==='first'?'1–14':'15–конец месяца')+'.';}
@@ -45,12 +44,11 @@ async function renderTeamFinance(){
     managerInput.innerHTML='<option value="">Все менеджеры</option>'+MANAGERS.map(m=>`<option value="${m.id}">${safeText(m.name)}</option>`).join('');managerInput.value=selectedManager;
     const scoped=filterTeamFinance(data,selectedManager);
     const month=monthInput.value,plan=MANAGERS.reduce((n,m)=>n+Number(scoped.plans[m.id+'_'+month]?.margin||0),0);
-    const kinds=['revenue','sales','open','stale','margin','marginKT','marginAS','marginTriS','av','bonus','asShareFirst','asShareSecond','reimburse','investor','missingShip'];
+    const kinds=['revenue','sales','open','stale','margin','marginKT','marginAS','av','bonus','asShareFirst','asShareSecond','reimburse','investor','missingShip'];
     container.innerHTML='<div class="metrics">'+kinds.map(kind=>{
       const metric=teamFinanceMetric(scoped,kind,month);let sub='';
-      if(['marginTriS'].includes(kind)&&!metric.records.length)return '';
       if(kind==='margin'&&plan>0)sub='план '+Math.round(metric.total/plan*100)+'%';
-      else if(['marginKT','marginAS','marginTriS','reimburse','investor'].includes(kind))sub='Записей: '+metric.records.length;
+      else if(['marginKT','marginAS','reimburse','investor'].includes(kind))sub='Записей: '+metric.records.length;
       else if(kind==='stale')sub='без смены статуса >14 дней';
       return `<button type="button" class="m metric-drilldown" onclick="showTeamFinanceMetric('${kind}')" aria-haspopup="dialog" aria-controls="manager-metric-modal"><div class="m-v">${metric.money?'₽':''}${fmt(metric.total)}</div><div class="m-l">${metric.title}</div>${sub?'<div class="m-s">'+sub+'</div>':''}</button>`;
     }).join('')+'</div>';

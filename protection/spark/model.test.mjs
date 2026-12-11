@@ -167,7 +167,7 @@ test('AS payment is investor-sale margin without deductions and uses the closing
 
 test('reported December example keeps AS payment 124525 and monthly bonuses 43950 after payout',()=>{
  const c=protectedPage();c.run(`currentMonth=()=> '2026-12';db.sales=[{id:'reported',mgr:'ilya',company:'Три-С',status:'Закрыта',type:'Безнал',date:'2026-12-01',margin:124525,bonus:43950,bonusPaidAmount:43950,investorShare:124525}];renderBossMetrics();showBonusDeals();`);
- assert.equal(c.run("teamFinanceMetric(db,'asShareFirst','2026-12').total"),124525);
+ assert.equal(c.run("teamFinanceMetric(db,'asShareFirst','2026-12').total"),124525);assert.equal(c.run("teamFinanceMetric(db,'marginAS','2026-12').total"),124525);assert.ok(!c.el('boss-metrics').innerHTML.includes('Маржа Три-С'));
  assert.equal(c.run("teamFinanceMetric(db,'bonus','2026-12').total"),43950);
  assert.ok(c.el('boss-metrics').innerHTML.replace(/\u00a0/g,' ').includes('₽43 950'));
  const details=c.el('open-deals-content').innerHTML;assert.ok(details.includes('Выплачено · 1'));assert.ok(details.includes('Не выплачено · 0'));
