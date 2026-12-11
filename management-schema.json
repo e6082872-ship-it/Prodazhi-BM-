@@ -2,7 +2,7 @@
   "version": 1,
   "source": "crm",
   "title": "Общая CRM",
-  "revision": "2026-12-11.1",
+  "revision": "2026-12-11.2",
   "sections": [
     {
       "id": "results",
@@ -89,9 +89,9 @@
           "scope": "month",
           "format": "rub",
           "value": {
-            "field": "metrics.bonusDue"
+            "field": "metrics.bonus"
           },
-          "note": "Остаток к выплате. Выплаты отмечает руководитель в CRM.",
+          "note": "Все начисленные бонусы за месяц; внутри — выплачено и остаток.",
           "detail": {
             "data": "sales",
             "where": [
@@ -148,7 +148,7 @@
     {
       "id": "as-share-payments",
       "title": "Оплата доли АС",
-      "note": "Инвесторские сделки. Дата закрытия — отгрузка; если не заполнена, дата сделки. Отметки выплат бонусов не меняют начисленный бонус в формуле доли АС.",
+      "note": "Инвесторские сделки. Доля АС равна марже, без вычитания бонуса и доли инвестора. Дата закрытия — отгрузка; если не заполнена, дата сделки.",
       "blocks": [
         {
           "id": "as-share-1",
@@ -158,9 +158,43 @@
           "scope": "month",
           "format": "rub",
           "value": {
-            "field": "metrics.asShareFirst"
+            "op": "sum",
+            "data": "sales",
+            "where": [
+              {
+                "field": "status",
+                "eq": "Закрыта"
+              },
+              {
+                "field": "date",
+                "month": true
+              },
+              {
+                "field": "closingHalf",
+                "eq": 1
+              },
+              {
+                "field": "type",
+                "ne": "АВ"
+              },
+              {
+                "field": "company",
+                "in": [
+                  "АС",
+                  "АС-Три-С",
+                  "Три-С"
+                ]
+              },
+              {
+                "field": "investorShare",
+                "ne": 0
+              }
+            ],
+            "value": {
+              "row": "margin"
+            }
           },
-          "note": "1–14 число по дате закрытия. Маржа − бонус − доля инвестора.",
+          "note": "1–14 число по дате закрытия. Доля АС равна марже инвесторской сделки.",
           "detail": {
             "data": "sales",
             "where": [
@@ -231,7 +265,7 @@
               },
               {
                 "label": "Доля АС",
-                "field": "asShare",
+                "field": "margin",
                 "format": "rub"
               }
             ]
@@ -245,9 +279,43 @@
           "scope": "month",
           "format": "rub",
           "value": {
-            "field": "metrics.asShareSecond"
+            "op": "sum",
+            "data": "sales",
+            "where": [
+              {
+                "field": "status",
+                "eq": "Закрыта"
+              },
+              {
+                "field": "date",
+                "month": true
+              },
+              {
+                "field": "closingHalf",
+                "eq": 2
+              },
+              {
+                "field": "type",
+                "ne": "АВ"
+              },
+              {
+                "field": "company",
+                "in": [
+                  "АС",
+                  "АС-Три-С",
+                  "Три-С"
+                ]
+              },
+              {
+                "field": "investorShare",
+                "ne": 0
+              }
+            ],
+            "value": {
+              "row": "margin"
+            }
           },
-          "note": "15–конец месяца по дате закрытия. Маржа − бонус − доля инвестора.",
+          "note": "15–конец месяца по дате закрытия. Доля АС равна марже инвесторской сделки.",
           "detail": {
             "data": "sales",
             "where": [
@@ -318,7 +386,7 @@
               },
               {
                 "label": "Доля АС",
-                "field": "asShare",
+                "field": "margin",
                 "format": "rub"
               }
             ]

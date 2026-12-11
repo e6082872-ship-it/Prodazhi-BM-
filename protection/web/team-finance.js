@@ -10,8 +10,8 @@ function teamFinanceMetric(data,kind,month,now=Date.now()){
   else if(kind==='marginAS'){rows=normal.filter(s=>inMarginGroup(s,'АС'));note='Включает компании АС и АС-Три-С.';}
   else if(kind==='marginTriS')rows=normal.filter(s=>saleCompany(s)==='Три-С');
   else if(kind==='av')rows=closed.filter(s=>s.type==='АВ');
-  else if(kind==='bonus'){rows=closed.filter(s=>Number(s.bonus||0)>0||Number(s.bonusPaidAmount||0)>0).map(s=>({...s,bonusDue:bonusDue(s)}));field='bonusDue';note='Остаток к выплате. Начисленные бонусы и история выплат сохраняются.';}
-  else if(kind==='asShareFirst'||kind==='asShareSecond'){const half=kind==='asShareFirst'?'first':'second';rows=normal.filter(s=>isASInvestorSale(s)&&asShareInHalf(s,half)).map(s=>({...s,asShare:asInvestorShare(s)}));field='asShare';note='Доля АС = маржа − бонус − доля инвестора. По дате закрытия: '+(half==='first'?'1–14':'15–конец месяца')+'.';}
+  else if(kind==='bonus'){rows=closed.filter(s=>Number(s.bonus||0)>0||Number(s.bonusPaidAmount||0)>0).map(s=>({...s,bonusDue:bonusDue(s)}));field='bonus';note='Все начисленные бонусы за период. Внутри — выплаченные и невыплаченные.';}
+  else if(kind==='asShareFirst'||kind==='asShareSecond'){const half=kind==='asShareFirst'?'first':'second';rows=normal.filter(s=>isASInvestorSale(s)&&asShareInHalf(s,half)).map(s=>({...s,asShare:asInvestorShare(s)}));field='asShare';note='Доля АС = маржа инвесторской сделки, без вычитания бонуса и доли инвестора. По дате закрытия: '+(half==='first'?'1–14':'15–конец месяца')+'.';}
   else if(kind==='investor'){rows=closed.filter(s=>Number(s.investorShare||0)>0);field='investorShare';}
   else if(kind==='reimburse'){rows=data.sales.filter(s=>Number(s.reimburse||0)>0&&!s.reimbursed);field='reimburse';allPeriods=true;}
   else if(kind==='missingShip'){rows=data.sales.filter(s=>s.status==='Закрыта'&&!s.shipDate);money=false;allPeriods=true;}

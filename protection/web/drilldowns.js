@@ -12,7 +12,7 @@ function managerMetricDetails(data,id,kind,month){
   }else if(kind==='av'||kind==='avCount'){
     records=closed.filter(s=>s.type==='АВ');field='margin';money=kind!=='avCount';
   }else if(kind==='bonus'){
-    records=closed.filter(s=>Number(s.bonus||0)>0||Number(s.bonusPaidAmount||0)>0).map(s=>({...s,bonusDue:bonusDue(s)}));field='bonusDue';
+    records=closed.filter(s=>Number(s.bonus||0)>0||Number(s.bonusPaidAmount||0)>0).map(s=>({...s,bonusDue:bonusDue(s)}));field='bonus';
   }else if(kind==='open'){
     records=sales.filter(s=>s.status==='В работе'||s.status==='Аванс получен');field='sum';allPeriods=true;money=false;
   }else if(kind==='reimburse'){
@@ -41,8 +41,7 @@ function renderManagerMetricDetails(model){
     html+='<div style="overflow-x:auto"><table style="table-layout:auto;min-width:620px"><thead><tr><th>Дата</th><th>Новые</th><th>Повторные</th><th>Контакты</th><th>Брони</th><th>Объявления</th><th>Комментарий</th></tr></thead><tbody>';
     for(const a of model.records)html+='<tr>'+td(fmtDate(a.date),true)+td(Number(a.newc||0),true)+td(Number(a.rep||0),true)+td(Number(a.newc||0)+Number(a.rep||0),true)+td(Number(a.book||0),true)+td(Number(a.ads||0)+Number(a.upd||0),true)+td(a.comm||'—')+'</tr>';
   }else if(model.kind==='bonus'){
-    html+='<div style="overflow-x:auto"><table><thead><tr><th>Дата закрытия</th><th>Компания</th><th>Менеджер</th><th>Клиент / техника</th><th>Начислено</th><th>Выплачено</th><th>Остаток</th><th>Статус выплаты</th></tr></thead><tbody>';
-    for(const s of model.records)html+='<tr>'+td(fmtDate(saleDate(s)))+td(saleCompany(s))+td(mgrById(s.mgr)?.name||s.mgr)+td((s.client||'—')+' · '+(s.tech||'—'))+td(amount(s.bonus))+td(amount(s.bonusPaidAmount))+td(amount(bonusDue(s)))+'<td>'+bonusPaymentControls(s)+'</td></tr>';
+    return html+renderBonusBreakdown(model.records);
   }else{
     const extraField=['bonus','reimburse','investorShare','asShare'].includes(model.field)?model.field:'margin';
     const extra={bonus:'Бонус',reimburse:'К возврату',investorShare:'Доля инвестора',margin:'Маржа',asShare:'Доля АС'}[extraField];
