@@ -22,10 +22,12 @@ for kind in ['sales','activity','plans']:
     if kind=='sales':
         prior_record="root.child('spark/profiles').child($profile).child('sales').child($id)"
         prior=prior_record+".child('versions').child("+prior_record+".child('head').val()+'')"
+        version['.validate']+=" && (!"+prior_record+".exists() || ("+prior+".child('payload/bonusRate').exists() == newData.child('payload/bonusRate').exists()))"
         old_time=prior+".child('payload/statusChangedAt')"
         new_time="newData.child('payload/statusChangedAt')"
         changed="(!"+prior_record+".exists() || "+prior+".child('deleted').val() == true || "+prior+".child('payload/status').val() != newData.child('payload/status').val())"
         version['.validate']+=" && (!"+prior_record+".exists() ? (!"+new_time+".exists() || "+new_time+".val() == now) : (!"+new_time+".exists() ? (!"+old_time+".exists() && (newData.child('deleted').val() == true || !"+changed+")) : "+new_time+".val() == (newData.child('deleted').val() == false && "+changed+" ? now : "+old_time+".val())))"
+        payload['bonusRate']={'.validate':"newData.isNumber() && (newData.val() == 15 || newData.val() == 20) && (newData.parent().child('type').val() == 'АВ' || (newData.parent().child('company').val() != 'Три-С' && newData.parent().child('company').val() != 'АС-Три-С') || newData.val() == 15)"}
         payload['statusChangedAt']={'.validate':'newData.isNumber() && newData.val() >= 0 && newData.val() <= now'}
         old_amount=prior+".child('payload/bonusPaidAmount')"
         old_paid_at=prior+".child('payload/bonusPaidAt')"
@@ -39,6 +41,7 @@ for kind in ['sales','activity','plans']:
         payload['bonusPaidAt']={'.validate':'newData.isNumber() && newData.val() >= 0 && newData.val() <= now'}
 
         payload['.validate']+=" && newData.hasChildren(['id','mgr','sum','margin','type','status']) && newData.child('id').val() == $id && (newData.child('type').val() == 'АВ' || newData.child('vin').val() != null && newData.child('vin').val() != '' || newData.child('stockNo').val() != null && newData.child('stockNo').val() != '')"
+        payload['investorShare']={'.validate':"newData.isNumber() && (newData.val() >= 0 || newData.parent().child('bonusRate').val() == 15 && (newData.parent().child('company').val() == 'Три-С' || newData.parent().child('company').val() == 'АС-Три-С'))"}
         payload['reimbursed']={'.validate':'newData.isBoolean()'}
         payload['investorPaid']={'.validate':'newData.isBoolean()'}
         payload['type']['.validate']="newData.val() == 'АВ' || newData.val() == 'Безнал' || newData.val() == 'Лизинг' || newData.val() == 'Наличные'"

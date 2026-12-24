@@ -174,3 +174,30 @@ test('reported December example keeps AS payment 124525 and monthly bonuses 4395
  c.run('db.sales[0].bonusPaidAmount=0;renderBossMetrics();showBonusDeals()');
  assert.equal(c.run("teamFinanceMetric(db,'bonus','2026-12').total"),43950);assert.ok(c.el('open-deals-content').innerHTML.includes('Не выплачено · 1'));
 });
+
+test('new deal calculator keeps AS/KT gross margin and splits investor net profit equally with one expense deduction',()=>{
+ const c=protectedPage();
+ for(const company of ['АС','КТ'])for(const rate of [15,20]){
+  const f=c.run(`calculateDealFinance('${company}',4200000,3870000,30000,${rate})`);
+  assert.equal(f.gross,300000);assert.equal(f.margin,300000);assert.equal(f.bonus,300000*rate/100);assert.equal(f.investorShare,0);
+ }
+ for(const company of ['Три-С','АС-Три-С']){
+  const f=c.run(`calculateDealFinance('${company}',4200000,3870000,30000,20)`);
+  assert.equal(f.rate,15);assert.equal(f.gross,300000);assert.equal(f.bonus,45000);assert.equal(f.margin,127500);assert.equal(f.investorShare,127500);assert.equal(f.margin+f.investorShare+f.bonus,f.gross);
+ }
+ const loss=c.run("calculateDealFinance('Три-С',100,200,20,15)");assert.equal(loss.bonus,0);assert.equal(loss.margin,-60);assert.equal(loss.investorShare,-60);
+ const cents=c.run("calculateDealFinance('Три-С',100.01,0,0,15)");assert.equal(cents.margin,cents.investorShare);assert.ok(Math.abs(cents.margin*2+cents.bonus-cents.gross)<.00001);
+});
+test('every manager saves new automatic deals, edits their rate and leaves old financial records on legacy logic',async()=>{
+ for(const id of ['ilya','filip','artg','arts','vlad','felix']){
+  const c=protectedPage();c.run(`currentUser='${id}';saveDB=async change=>{change(db);return true};renderMySales=()=>{};renderMyMetrics=()=>{};`);
+  for(const [field,value]of Object.entries({company:'АС-Три-С',sum:4200000,purchase:3870000,expense:30000,type:'Безнал',status:'Закрыта','ship-date':'2026-12-24','bonus-rate':20,date:'2026-12-01'}))c.el('s-'+field).value=value;
+  await c.run('saveSale()');const created=c.run('JSON.parse(JSON.stringify(db.sales[0]))');assert.equal(created.mgr,id);assert.equal(created.bonusRate,15);assert.equal(created.margin,127500);assert.equal(created.investorShare,127500);assert.equal(created.bonus,45000);
+  c.run('editRecord=clone(db.sales[0]);');c.el('e-reimbursed').checked=false;
+  for(const [field,value]of Object.entries({company:'АС',sum:4200000,purchase:3870000,expense:30000,type:'Безнал',status:'Закрыта','ship-date':'2026-12-24','bonus-rate':20,date:'2026-12-01'}))c.el('e-'+field).value=value;
+  await c.run('saveEditSale()');assert.equal(c.run('db.sales[0].bonusRate'),20);assert.equal(c.run('db.sales[0].margin'),300000);assert.equal(c.run('db.sales[0].bonus'),60000);assert.equal(c.run('db.sales[0].investorShare'),0);
+  c.run(`delete db.sales[0].bonusRate;db.sales[0].margin=123;db.sales[0].bonus=456;db.sales[0].investorShare=789;editRecord=clone(db.sales[0]);`);
+  c.el('e-margin').value=123;c.el('e-bonus').value=456;c.el('e-investor-share').value=789;
+  await c.run('saveEditSale()');assert.equal(c.run('db.sales[0].margin'),123);assert.equal(c.run('db.sales[0].bonus'),456);assert.equal(c.run('db.sales[0].investorShare'),789);assert.equal(c.run('db.sales[0].bonusRate'),undefined);
+ }
+});

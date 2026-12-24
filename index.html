@@ -325,7 +325,7 @@ table{font-size:13px;min-width:900px;table-layout:auto}th{padding:12px 10px;font
       <div class="sh">Добавить продажу</div>
       <div style="font-size:11px;color:#888;margin-bottom:8px;font-weight:500;text-transform:uppercase;letter-spacing:.04em">Клиент</div>
       <div class="fgrid" style="margin-bottom:0">
-        <div class="fl"><label>Компания</label><select id="s-company"><option>КТ</option><option>АС</option><option>Три-С</option><option>АС-Три-С</option></select><p class="company-note">Три-С — без учёта в обороте. АС-Три-С — с учётом в обороте.</p></div>
+        <div class="fl"><label>Компания</label><select id="s-company" onchange="calcMarginAuto()"><option>КТ</option><option>АС</option><option>Три-С</option><option>АС-Три-С</option></select><p class="company-note">Три-С — без учёта в обороте. АС-Три-С — с учётом в обороте.</p></div>
         <div class="fl"><label>Клиент (компания/ИП)</label><input type="text" id="s-client" placeholder="ООО / ИП / ФИО"></div>
         <div class="fl"><label>Имя контакта</label><input type="text" id="s-contact-name" placeholder="Имя менеджера/владельца"></div>
         <div class="fl"><label>Телефон</label><input type="text" id="s-contact-phone" placeholder="+7..."></div>
@@ -340,14 +340,16 @@ table{font-size:13px;min-width:900px;table-layout:auto}th{padding:12px 10px;font
         <div class="fl" id="s-expense-wrap"><label>Расходы, ₽</label><input type="number" min="0" step="1000" id="s-expense" placeholder="0" oninput="calcMarginAuto()"></div>
         <div class="fl span2" id="s-expense-desc-wrap"><label>Расшифровка расходов</label><input type="text" id="s-expense-desc" placeholder="Например: доставка 50 000, регистрация 15 000..."></div>
         <div class="fl"><label>Личных денег менеджера (к возврату), ₽</label><input type="number" min="0" step="500" id="s-reimburse" placeholder="0"></div>
-        <div class="fl"><label>Доля инвестора, ₽</label><input type="number" min="0" step="500" id="s-investor-share" placeholder="0"></div>
-        <div class="fl" id="s-margin-wrap"><label>Маржа, ₽ <span style="font-size:10px;color:#1a7a4a">(авто)</span></label><input type="number" id="s-margin" placeholder="0" style="background:#f8f8f8" readonly></div>
+        <div class="fl" id="s-rate-wrap"><label for="s-bonus-rate">Бонус менеджера, %</label><select id="s-bonus-rate" onchange="calcMarginAuto()"><option value="15">15%</option><option value="20">20%</option></select></div>
+      <div class="fl" id="s-gross-wrap"><label>Грязная маржа, ₽</label><input type="number" id="s-gross" readonly style="background:#f8f8f8"></div>
+
+
       </div>
       <div style="font-size:11px;color:#888;margin:12px 0 8px;font-weight:500;text-transform:uppercase;letter-spacing:.04em">Статус и закрытие</div>
       <div class="fgrid">
-        <div class="fl"><label>Статус</label><select id="s-status"><option>Аванс получен</option><option>В работе</option><option>Закрыта</option><option>Отменена</option></select></div>
-        <div class="fl"><label>Дата отгрузки</label><input type="date" id="s-ship-date"></div>
-        <div class="fl"><label>Бонус, ₽ (только при закрытии)</label><input type="number" min="0" step="100" id="s-bonus" placeholder="0"></div>
+        <div class="fl"><label>Статус</label><select id="s-status" onchange="calcMarginAuto()"><option>Аванс получен</option><option>В работе</option><option>Закрыта</option><option>Отменена</option></select></div>
+        <div class="fl"><label>Дата продажи / отгрузки</label><input type="date" id="s-ship-date"></div>
+        <div class="fl"><label>Бонус, ₽ (только при закрытии)</label><input type="number" min="0" step="0.01" id="s-bonus" placeholder="0"></div><div class="fl" id="s-investor-share-wrap"><label>Доля инвестора, ₽</label><input type="number" step="0.01" id="s-investor-share" placeholder="0"></div><div class="fl" id="s-margin-wrap"><label><span id="s-margin-label">Маржа, ₽</span> <span style="font-size:10px;color:#1a7a4a">(авто)</span></label><input type="number" id="s-margin" placeholder="0" style="background:#f8f8f8" readonly></div><p class="fl span2" id="s-finance-note" style="font-size:14px;color:#526373"></p>
         <div class="fl"><label>Комментарий к бонусу</label><input type="text" id="s-bonus-comm" placeholder="Описание бонуса..."></div>
         <div class="fl span2"><label>Комментарий</label><textarea id="s-comm" placeholder="Детали сделки..."></textarea></div>
       </div>
@@ -554,7 +556,7 @@ table{font-size:13px;min-width:900px;table-layout:auto}th{padding:12px 10px;font
       <button class="modal-close" onclick="closeEditModal()">×</button>
     </div>
     <div class="fgrid">
-      <div class="fl"><label>Компания</label><select id="e-company"><option>КТ</option><option>АС</option><option>Три-С</option><option>АС-Три-С</option></select><p class="company-note">Три-С — без учёта в обороте. АС-Три-С — с учётом в обороте.</p></div>
+      <div class="fl"><label>Компания</label><select id="e-company" onchange="calcMarginAutoEdit()"><option>КТ</option><option>АС</option><option>Три-С</option><option>АС-Три-С</option></select><p class="company-note">Три-С — без учёта в обороте. АС-Три-С — с учётом в обороте.</p></div>
       <div class="fl"><label>Клиент</label><input type="text" id="e-client" placeholder="ООО / ИП / ФИО"></div>
       <div class="fl"><label>Имя контакта</label><input type="text" id="e-contact-name" placeholder="Имя менеджера/владельца"></div>
       <div class="fl"><label>Телефон</label><input type="text" id="e-contact-phone" placeholder="+7..."></div>
@@ -567,11 +569,13 @@ table{font-size:13px;min-width:900px;table-layout:auto}th{padding:12px 10px;font
       <div class="fl span2"><label>Расшифровка расходов</label><input type="text" id="e-expense-desc" placeholder="Например: доставка 50 000, регистрация 15 000..."></div>
       <div class="fl"><label>Личных денег менеджера (к возврату), ₽</label><input type="number" min="0" step="500" id="e-reimburse" placeholder="0"></div>
       <div class="fl" style="display:flex;align-items:flex-end;padding-bottom:8px"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400;font-size:13px"><input type="checkbox" id="e-reimbursed" style="width:16px;height:16px"> Возвращено менеджеру</label></div>
-      <div class="fl"><label>Доля инвестора, ₽</label><input type="number" min="0" step="500" id="e-investor-share" placeholder="0"></div>
-      <div class="fl"><label>Маржа, ₽ <span style="font-size:10px;color:#1a7a4a">(авто)</span></label><input type="number" id="e-margin" placeholder="0" style="background:#f8f8f8" readonly></div>
-      <div class="fl"><label>Статус</label><select id="e-status"><option>Аванс получен</option><option>В работе</option><option>Закрыта</option><option>Отменена</option></select></div>
-      <div class="fl"><label>Дата отгрузки</label><input type="date" id="e-ship-date"></div>
-      <div class="fl"><label>Бонус, ₽</label><input type="number" min="0" step="100" id="e-bonus" placeholder="0"></div>
+      <div class="fl" id="e-rate-wrap"><label for="e-bonus-rate">Бонус менеджера, %</label><select id="e-bonus-rate" onchange="calcMarginAutoEdit()"><option value="15">15%</option><option value="20">20%</option></select></div>
+      <div class="fl" id="e-gross-wrap"><label>Грязная маржа, ₽</label><input type="number" id="e-gross" readonly style="background:#f8f8f8"></div>
+
+
+      <div class="fl"><label>Статус</label><select id="e-status" onchange="calcMarginAutoEdit()"><option>Аванс получен</option><option>В работе</option><option>Закрыта</option><option>Отменена</option></select></div>
+      <div class="fl"><label>Дата продажи / отгрузки</label><input type="date" id="e-ship-date"></div>
+      <div class="fl"><label>Бонус, ₽</label><input type="number" min="0" step="0.01" id="e-bonus" placeholder="0"></div><div class="fl" id="e-investor-share-wrap"><label>Доля инвестора, ₽</label><input type="number" step="0.01" id="e-investor-share" placeholder="0"></div><div class="fl"><label><span id="e-margin-label">Маржа, ₽</span> <span style="font-size:10px;color:#1a7a4a">(авто)</span></label><input type="number" id="e-margin" placeholder="0" style="background:#f8f8f8" readonly></div><p class="fl span2" id="e-finance-note" style="font-size:14px;color:#526373"></p>
       <div class="fl"><label>Комментарий к бонусу</label><input type="text" id="e-bonus-comm" placeholder="Описание бонуса..."></div>
       <div class="fl span2"><label>Комментарий</label><textarea id="e-comm" placeholder="Детали сделки..."></textarea></div>
     </div>
@@ -1048,6 +1052,7 @@ function renderMySales(id) {
 }
 
 async function saveSale() {
+  calcMarginAuto();
   const id = currentUser;
   const sStatus = document.getElementById('s-status').value;
   const sShipDate = document.getElementById('s-ship-date').value || '';
@@ -1080,6 +1085,7 @@ async function saveSale() {
     comm: document.getElementById('s-comm').value || '',
     ts: Date.now()
   };
+  if(rec.type!=='АВ')rec.bonusRate=Number(document.getElementById('s-bonus-rate').value);
   const fingerprint = JSON.stringify({...rec, ts: 0});
   if (!pendingSale || pendingSale.fingerprint !== fingerprint) {
     pendingSale = {fingerprint, id: crypto.randomUUID()};
@@ -1098,6 +1104,7 @@ async function saveSale() {
   ['s-company','s-client','s-contact-name','s-contact-phone','s-tech','s-sum','s-margin','s-purchase','s-expense','s-expense-desc','s-reimburse','s-investor-share','s-bonus','s-bonus-comm','s-comm','s-ship-date'].forEach(f => {
     const el = document.getElementById(f); if (el) el.value = '';
   });
+  document.getElementById('s-company').value='КТ';document.getElementById('s-bonus-rate').value='15';calcMarginAuto();
   renderMySales(id);
   renderMyMetrics(id);
 }
@@ -1770,18 +1777,27 @@ function renderClientSearch() {
     `</tbody></table></div>`;
 }
 
-function calcMarginAuto() {
-  const type = document.getElementById('s-type').value;
-  const sum = Number(document.getElementById('s-sum').value || 0);
-  if (type === 'АВ') {
-    document.getElementById('s-margin').value = sum;
-    return;
-  }
-  const purchase = Number(document.getElementById('s-purchase').value || 0);
-  const expense = Number(document.getElementById('s-expense').value || 0);
-  const margin = sum - purchase - expense;
-  document.getElementById('s-margin').value = margin > 0 ? margin : 0;
+function calculateDealFinance(company,sum,purchase,expense,rate=15) {
+  const cents=v=>Math.round(Number(v||0)*100),gross=cents(sum)-cents(purchase)-cents(expense);
+  const investor=['Три-С','АС-Три-С'].includes(company),percent=investor?15:(Number(rate)===20?20:15);
+  let bonus=Math.round(Math.max(0,gross)*percent/100),share=0;
+  if(investor){share=Math.round((gross-bonus)/2);bonus=gross-2*share;if(gross<0){share=gross/2;bonus=0;}}
+  return {gross:gross/100,bonus:bonus/100,investorShare:share/100,margin:(investor?share:gross)/100,rate:percent,investor};
 }
+function updateDealFinance(prefix,auto) {
+  const el=name=>document.getElementById(prefix+'-'+name),av=el('type').value==='АВ',company=el('company').value||'КТ';
+  el('rate-wrap').style.display=auto&&!av?'':'none';el('gross-wrap').style.display=auto&&!av?'':'none';
+  el('bonus-rate').disabled=['Три-С','АС-Три-С'].includes(company);
+  el('investor-share-wrap').style.display=auto&&!av&&!['Три-С','АС-Три-С'].includes(company)?'none':'';
+  el('bonus').readOnly=auto&&!av;el('investor-share').readOnly=auto&&!av;
+  el('margin-label').textContent=auto&&!av?(['Три-С','АС-Три-С'].includes(company)?'Доля АС — в маржу АС, ₽':'Грязная маржа '+company+', ₽'):'Маржа, ₽';
+  if(!auto){el('finance-note').textContent='Ранее сохранённая сделка: прежний расчёт и суммы.';return;}
+  if(av){el('margin').value=Number(el('sum').value||0);el('investor-share').value=0;el('finance-note').textContent='АВ: прежний расчёт, бонус указывается вручную.';return;}
+  const f=calculateDealFinance(company,el('sum').value,el('purchase').value,el('expense').value,el('bonus-rate').value);
+  el('bonus-rate').value=String(f.rate);el('gross').value=f.gross;el('bonus').value=f.bonus;el('investor-share').value=f.investorShare;el('margin').value=f.margin;
+  el('finance-note').textContent=f.investor?'Продажа − покупка − расходы = грязная маржа. Бонус 15%; остаток поровну инвестору и АС. При убытке бонус 0; убыток делится поровну. При округлении бонус может отличаться на 1 копейку для равенства долей.':'Продажа − покупка − расходы = грязная маржа. Бонус рассчитывается отдельно и не уменьшает маржу в итогах.';
+}
+function calcMarginAuto() { updateDealFinance('s',true); }
 
 function toggleAVFields() {
   const isAV = document.getElementById('s-type').value === 'АВ';
@@ -1794,7 +1810,7 @@ function toggleAVFields() {
   calcMarginAuto();
 }
 
-function calcMarginAutoEdit() {
+function legacyMarginAutoEdit() {
   const type = document.getElementById('e-type').value;
   const sum = Number(document.getElementById('e-sum').value || 0);
   if (type === 'АВ') {
@@ -1806,6 +1822,8 @@ function calcMarginAutoEdit() {
   const margin = sum - purchase - expense;
   document.getElementById('e-margin').value = margin > 0 ? margin : 0;
 }
+
+function calcMarginAutoEdit(){if(editRecord?.bonusRate!==undefined)updateDealFinance('e',true);else legacyMarginAutoEdit();}
 
 function toggleAVFieldsEdit() {
   const isAV = document.getElementById('e-type').value === 'АВ';
@@ -2183,6 +2201,8 @@ function openEditModal(handle) {
   document.getElementById('e-bonus').value = s.bonus || 0;
   document.getElementById('e-bonus-comm').value = s.bonusComm || '';
   document.getElementById('e-comm').value = s.comm || '';
+  document.getElementById('e-bonus-rate').value=String(s.bonusRate||15);
+  updateDealFinance('e',s.bonusRate!==undefined);
   // Не пересчитываем маржу автоматом при открытии — загружаем сохранённое значение
   // Пересчёт произойдёт только если пользователь сам изменит сумму/покупку/расходы
   const isAV = (s.type || 'Наличные') === 'АВ';
@@ -2226,6 +2246,13 @@ async function saveEditSale() {
     bonusComm: document.getElementById('e-status').value === 'Закрыта' ? (document.getElementById('e-bonus-comm').value || '') : '',
     comm: document.getElementById('e-comm').value || ''
   };
+  if(before.bonusRate!==undefined){
+    updateDealFinance('e',true);
+    updated.bonusRate=Number(document.getElementById('e-bonus-rate').value);
+    updated.margin=Number(document.getElementById('e-margin').value||0);
+    updated.investorShare=Number(document.getElementById('e-investor-share').value||0);
+    updated.bonus=updated.status==='Закрыта'?Number(document.getElementById('e-bonus').value||0):0;
+  }
   if (!await saveDB(data => replaceSale(data, before, updated))) return;
   editRecord = clone(db.sales.find(s => s.id === updated.id) || updated);
   window.bmDrafts.resetDirty();
@@ -2456,7 +2483,7 @@ function chooseProfile(profile){
   if(who.profile==='boss'){
     show('s-boss',true);buildBoss();
     if(profile!=='boss')bossOpenMgr(profile);
-  }else{show('s-mgr',true);buildMgr(profile);window.bmDrafts.restore(profile);}
+  }else{show('s-mgr',true);buildMgr(profile);window.bmDrafts.restore(profile);calcMarginAuto();}
 }
 
 function authForm(profile){

@@ -47,7 +47,7 @@ function chooseProfile(profile){
   if(who.profile==='boss'){
     show('s-boss',true);buildBoss();
     if(profile!=='boss')bossOpenMgr(profile);
-  }else{show('s-mgr',true);buildMgr(profile);window.bmDrafts.restore(profile);}
+  }else{show('s-mgr',true);buildMgr(profile);window.bmDrafts.restore(profile);calcMarginAuto();}
 }
 
 function authForm(profile){

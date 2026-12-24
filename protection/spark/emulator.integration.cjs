@@ -158,6 +158,17 @@ async function main(){
  paymentBefore=(await paymentsOwner.read()).data;paymentAfter=structuredClone(paymentBefore);paymentAfter.sales.find(s=>s.id==='sale1').bonusPaidAmount=0;await paymentsOwner.save({id:'undo_bonus',action:'save',before:paymentBefore,after:paymentAfter});
  paymentRecord=await get('boss','spark/profiles/ilya/sales/sale1');assert.equal(paymentRecord.versions[paymentRecord.head].payload.bonusPaidAmount,0);assert.equal(paymentRecord.versions[paymentHead].payload.bonusPaidAmount,50);paymentsOwner.close();
  console.log('PASS paid bonus is owner-only, server-timestamped, atomic, retryable, reversible, immutable in history and preserved by manager edits');
+ const financeStore=createStore(sdk,clients.ilya,{profile:'ilya',uid:'ilya'});
+ let fb=(await financeStore.read()).data,fa=structuredClone(fb);
+ fa.sales.push({id:'automatic',mgr:'ilya',stockNo:'AUTO-24',type:'Безнал',company:'АС-Три-С',status:'Закрыта',sum:4200000,purchase:3870000,expense:30000,margin:127500,bonus:45000,investorShare:127500,bonusRate:15});
+ await financeStore.save({id:'new_auto',action:'save',before:fb,after:fa});
+ let fr=await get('ilya','spark/profiles/ilya/sales/automatic');assert.equal(fr.versions[fr.head].payload.bonusRate,15);assert.equal((await get('artg','spark/teamView/sales/ilya/automatic')).margin,127500);
+ fb=(await financeStore.read()).data;fa=structuredClone(fb);fa.sales.find(s=>s.id==='automatic').bonusRate=20;await assert.rejects(()=>financeStore.save({id:'bad_rate',action:'save',before:fb,after:fa}));
+ fa=structuredClone(fb);delete fa.sales.find(s=>s.id==='automatic').bonusRate;await assert.rejects(()=>financeStore.save({id:'drop_rate',action:'save',before:fb,after:fa}));
+ fa=structuredClone(fb);fa.sales.find(s=>s.id==='sale1').bonusRate=15;await assert.rejects(()=>financeStore.save({id:'convert_old',action:'save',before:fb,after:fa}));
+ fa=structuredClone(fb);Object.assign(fa.sales.find(s=>s.id==='automatic'),{company:'АС',bonusRate:20,margin:300000,bonus:60000,investorShare:0});await financeStore.save({id:'as_twenty',action:'save',before:fb,after:fa});
+ fb=(await financeStore.read()).data;fa=structuredClone(fb);Object.assign(fa.sales.find(s=>s.id==='automatic'),{company:'Три-С',bonusRate:15,sum:100,purchase:200,expense:20,margin:-60,bonus:0,investorShare:-60});await financeStore.save({id:'split_loss',action:'save',before:fb,after:fa});financeStore.close();
+ console.log('PASS new automatic finance persists rate and equal shares atomically, rejects unsupported rates and mode removal, preserves legacy mode');
  await admin.ref('spark/access/ilya/enabled').set(false);await assert.rejects(()=>get('ilya','spark/profiles/ilya'));await assert.rejects(()=>get('ilya','spark/teamView'));
  console.log('PASS revoked account loses access');
  await Promise.all(apps.map(deleteApp));
