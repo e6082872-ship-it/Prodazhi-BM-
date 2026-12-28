@@ -326,7 +326,7 @@ table{font-size:13px;min-width:900px;table-layout:auto}th{padding:12px 10px;font
       <div class="sh">Добавить продажу</div>
       <div style="font-size:11px;color:#888;margin-bottom:8px;font-weight:500;text-transform:uppercase;letter-spacing:.04em">Клиент</div>
       <div class="fgrid" style="margin-bottom:0">
-        <div class="fl"><label>Компания</label><select id="s-company" onchange="calcMarginAuto()"><option>КТ</option><option>АС</option><option>Три-С</option><option>АС-Три-С</option></select><p class="company-note">Три-С — без учёта в обороте. АС-Три-С — с учётом в обороте.</p></div>
+        <div class="fl"><label>Компания</label><select id="s-company" onchange="calcMarginAuto(true)"><option>КТ</option><option>АС</option><option>Три-С</option><option>АС-Три-С</option></select><p class="company-note">Три-С — без учёта в обороте. АС-Три-С — с учётом в обороте.</p></div>
         <div class="fl"><label>Клиент (компания/ИП)</label><input type="text" id="s-client" placeholder="ООО / ИП / ФИО"></div>
         <div class="fl"><label>Имя контакта</label><input type="text" id="s-contact-name" placeholder="Имя менеджера/владельца"></div>
         <div class="fl"><label>Телефон</label><input type="text" id="s-contact-phone" placeholder="+7..."></div>
@@ -1809,9 +1809,13 @@ function updateDealFinance(prefix,auto) {
   el('bonus-rate').value=String(f.rate);el('gross').value=f.gross;el('bonus').value=f.bonus;el('investor-share').value=f.investorShare;el('margin').value=f.margin;
   el('finance-note').textContent=f.investor?'Продажа − покупка − расходы'+(f.tax?' − нагрузка 1%':'')+' = грязная маржа. Бонус 15%; остаток поровну инвестору и АС. При убытке бонус 0; убыток делится поровну. При округлении бонус может отличаться на 1 копейку для равенства долей.':'Продажа − покупка − расходы = грязная маржа. Бонус рассчитывается отдельно и не уменьшает маржу в итогах.';
 }
-function calcMarginAuto() { updateDealFinance('s',true); }
+function calcMarginAuto(useTaxDefault=false) {
+  if(useTaxDefault)document.getElementById('s-tri-s-tax').checked=document.getElementById('s-type').value!=='АВ'&&['Три-С','АС-Три-С'].includes(document.getElementById('s-company').value);
+  updateDealFinance('s',true);
+}
 
 function toggleAVFields() {
+  const taxWasHidden=document.getElementById('s-tax-wrap').style.display==='none';
   const isAV = document.getElementById('s-type').value === 'АВ';
   document.getElementById('s-purchase-wrap').style.display = isAV ? 'none' : '';
   document.getElementById('s-expense-wrap').style.display = isAV ? 'none' : '';
@@ -1819,7 +1823,7 @@ function toggleAVFields() {
     document.getElementById('s-purchase').value = 0;
     document.getElementById('s-expense').value = 0;
   }
-  calcMarginAuto();
+  calcMarginAuto(!isAV&&taxWasHidden);
 }
 
 function legacyMarginAutoEdit() {

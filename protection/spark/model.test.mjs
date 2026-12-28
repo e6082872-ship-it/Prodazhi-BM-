@@ -227,3 +227,19 @@ test('refresh preserves a pending new-deal draft, respects cancellation and neve
  let prevented=false;c.windowListeners.beforeunload({preventDefault:()=>prevented=true});assert.equal(prevented,false);assert.equal(JSON.parse(store.get('bm-draft-v2:ilya')).dirtyForms[0],'s-');
  c.run("window.bmDrafts.clearSaved('s-')");assert.equal(c.run('window.bmDrafts.hasUnsavedChanges()'),false);
 });
+
+test('new investor sales default to levy for every manager and preserve manual and saved choices',()=>{
+ for(const id of ['ilya','filip','artg','arts','vlad','felix']){
+  const c=protectedPage();c.run(`currentUser='${id}'`);
+  c.el('s-type').value='\u0411\u0435\u0437\u043d\u0430\u043b';c.el('s-sum').value=4400000;c.el('s-purchase').value=3700000;c.el('s-expense').value=257600;
+  for(const company of ['\u0422\u0440\u0438-\u0421','\u0410\u0421-\u0422\u0440\u0438-\u0421']){
+   c.el('s-company').value=company;c.el('s-tri-s-tax').checked=false;c.run('calcMarginAuto(true)');assert.equal(c.el('s-tri-s-tax').checked,true);assert.equal(Number(c.el('s-gross').value),398400);
+   c.el('s-tri-s-tax').checked=false;c.run('calcMarginAuto()');assert.equal(c.el('s-tri-s-tax').checked,false);assert.equal(Number(c.el('s-gross').value),442400);
+  }
+  for(const company of ['\u0410\u0421','\u041a\u0422']){c.el('s-company').value=company;c.run('calcMarginAuto(true)');assert.equal(c.el('s-tri-s-tax').checked,false);}
+  c.el('s-company').value='\u0422\u0440\u0438-\u0421';c.run('calcMarginAuto(true)');c.el('s-type').value='\u0410\u0412';c.run('toggleAVFields()');assert.equal(c.el('s-tri-s-tax').checked,false);
+  c.el('s-type').value='\u0411\u0435\u0437\u043d\u0430\u043b';c.run('toggleAVFields()');assert.equal(c.el('s-tri-s-tax').checked,true);
+  c.run('editRecord={bonusRate:15}');c.el('e-company').value='\u0422\u0440\u0438-\u0421';c.el('e-type').value='\u0411\u0435\u0437\u043d\u0430\u043b';c.el('e-tri-s-tax').checked=false;c.run('calcMarginAutoEdit()');assert.equal(c.el('e-tri-s-tax').checked,false);
+ }
+ const html=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');assert.ok(html.includes('id="s-company" onchange="calcMarginAuto(true)"'));assert.ok(html.includes('id="e-company" onchange="calcMarginAutoEdit()"'));
+});
