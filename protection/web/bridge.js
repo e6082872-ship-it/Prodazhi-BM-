@@ -26,6 +26,12 @@ function buildProfileLanding(){
     <span class="role-badge ${m.id==='boss'?'role-boss':'role-mgr'}">${m.id==='boss'?'Руководитель':'Менеджер'}</span>
   </button>`).join('');
 }
+function refreshDashboard(){
+  if(saving){showProtectionMessage('Дождитесь завершения сохранения, затем обновите страницу.');return;}
+  if(window.bmDrafts.hasUnsavedChanges()&&!confirm('Есть несохранённые изменения. Рекомендуем сначала сохранить их. Всё равно обновить страницу?'))return;
+  window.bmDrafts.prepareRefresh();
+  window.location.reload();
+}
 function goStartScreen(){
   if(saving){showProtectionMessage('Дождитесь завершения сохранения.');return;}
   if(window.bmDrafts.isDirty()&&!confirm('В форме редактирования есть несохранённые изменения. Вернуться к профилям без сохранения?'))return;

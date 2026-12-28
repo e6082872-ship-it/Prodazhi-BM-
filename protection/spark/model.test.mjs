@@ -8,11 +8,11 @@ test('moving sale to another profile is rejected',()=>{assert.throws(()=>differe
 test('migration refuses repeated vehicle identifiers without deleting either sale',()=>{assert.throws(()=>convert({sales:[sale,{...sale,id:'s2',mgr:'artg'}]}),/Duplicate vehicle/);});
 test('Spark page compiles and has no callable functions, legacy endpoint or PIN access',()=>{const html=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);assert.ok(html.includes('Скачать резервную копию'));assert.ok(!html.includes('BOSS_PIN'));const auth=fs.readFileSync(new URL('./auth.js',import.meta.url),'utf8');assert.ok(!auth.includes('httpsCallable'));assert.ok(!auth.includes('firebase-functions'));});
 function protectedPage(){
- const html=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8'),elements=new Map();
+ const html=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8'),elements=new Map(),listeners={},windowListeners={};
  const el=id=>{if(!elements.has(id))elements.set(id,{value:'',style:{},classList:{add(){},remove(){},toggle(){}},focus(){},replaceChildren(){},querySelector:()=>({textContent:''}),querySelectorAll:()=>[],textContent:''});return elements.get(id);};
- const context=vm.createContext({document:{getElementById:el,addEventListener(){},querySelectorAll:()=>[]},window:{addEventListener(){}},sessionStorage:{getItem(){return null;},setItem(){}},crypto:{randomUUID:()=> 'test-operation-id'},setTimeout(){},setInterval(){},console,confirm:()=>true});
+ const context=vm.createContext({document:{getElementById:el,addEventListener:(name,fn)=>listeners[name]=fn,querySelectorAll:()=>[]},window:{addEventListener:(name,fn)=>windowListeners[name]=fn},sessionStorage:{getItem(){return null;},setItem(){}},crypto:{randomUUID:()=> 'test-operation-id'},setTimeout(){},setInterval(){},console,confirm:()=>true});
  vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1].replace(/\ninit\(\);\s*$/,''),context);
- return {el,context,run:s=>vm.runInContext(s,context)};
+ return {el,context,listeners,windowListeners,run:s=>vm.runInContext(s,context)};
 }
 test('protected page keeps current month totals for every manager and historical selector for owner',()=>{
  const c=protectedPage();c.run(`today=()=> '2026-11-27';db.sales=MANAGERS.flatMap(m=>[{mgr:m.id,status:'Закрыта',type:'Безнал',date:'2026-10-19',shipDate:'2026-11-24',sum:100,margin:30},{mgr:m.id,status:'Закрыта',type:'Безнал',date:'2026-07-01',sum:900,margin:300}]);`);
@@ -216,4 +216,14 @@ test('tax choice survives create/edit round trips and toggling off restores orig
  c.el('s-tri-s-tax').checked=true;await c.run('saveSale()');assert.equal(c.run('db.sales[0].triSTaxEnabled'),true);assert.equal(c.run('db.sales[0].expense'),257600);assert.equal(c.run('db.sales[0].margin'),169320);assert.equal(c.el('s-tri-s-tax').checked,false);
  c.run('openEditModal(saleHandle(db.sales[0]))');assert.equal(c.el('e-tri-s-tax').checked,true);assert.equal(Number(c.el('e-gross').value),398400);
  c.el('e-tri-s-tax').checked=false;await c.run('saveEditSale()');assert.equal(c.run('db.sales[0].triSTaxEnabled'),false);assert.equal(c.run('db.sales[0].expense'),257600);assert.equal(c.run('db.sales[0].margin'),188020);
+});
+
+test('refresh preserves a pending new-deal draft, respects cancellation and never interrupts a save',()=>{
+ const c=protectedPage(),store=new Map();let reloads=0;
+ c.context.window.location={reload:()=>reloads++};c.context.sessionStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};c.run("currentUser='ilya'");
+ c.listeners.input({target:{id:'s-client',closest:selector=>selector==='#t-sales, #t-day'?{}:null}});assert.equal(c.run('window.bmDrafts.hasUnsavedChanges()'),true);
+ c.context.confirm=()=>false;c.run('refreshDashboard()');assert.equal(reloads,0);assert.equal(JSON.parse(store.get('bm-draft-v2:ilya')).dirtyForms[0],'s-');
+ c.context.confirm=()=>true;c.run('saving=true;refreshDashboard()');assert.equal(reloads,0);c.run('saving=false;refreshDashboard()');assert.equal(reloads,1);
+ let prevented=false;c.windowListeners.beforeunload({preventDefault:()=>prevented=true});assert.equal(prevented,false);assert.equal(JSON.parse(store.get('bm-draft-v2:ilya')).dirtyForms[0],'s-');
+ c.run("window.bmDrafts.clearSaved('s-')");assert.equal(c.run('window.bmDrafts.hasUnsavedChanges()'),false);
 });

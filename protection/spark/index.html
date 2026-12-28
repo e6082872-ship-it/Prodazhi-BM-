@@ -270,6 +270,7 @@ table{font-size:13px;min-width:900px;table-layout:auto}th{padding:12px 10px;font
       <span id="mgr-uname" style="font-size:12px;color:#666"></span>
       <span class="sync-dot" id="mgr-sync"></span>
     </div>
+    <button class="btn" type="button" onclick="refreshDashboard()" title="Обновить страницу и данные" style="padding:5px 10px;font-size:14px">Обновить</button>
     <button class="btn" onclick="goStartScreen()" style="padding:5px 10px;font-size:11px">Профили</button>
     <button class="btn" onclick="logout()" style="padding:5px 10px;font-size:11px">Выйти</button>
   </div>
@@ -373,7 +374,7 @@ table{font-size:13px;min-width:900px;table-layout:auto}th{padding:12px 10px;font
   </div>
 </div>
 
-<div id="s-team-finance" class="screen"><div class="topbar"><div class="topbar-title">Обзор команды</div><span class="badge bb">Только просмотр</span><button class="btn" onclick="chooseProfile(secureAuth.getIdentity()?.profile)">Мой кабинет</button><button class="btn" onclick="goStartScreen()">Профили</button></div><div class="card"><label for="team-finance-month">Период: </label><select id="team-finance-month" onchange="renderTeamFinance()" style="max-width:250px"></select></div><div class="card"><label for="team-finance-manager">Менеджер: </label><select id="team-finance-manager" onchange="renderTeamFinance()" style="max-width:250px"><option value="">Все менеджеры</option></select></div><div id="team-finance-content"></div></div>
+<div id="s-team-finance" class="screen"><div class="topbar"><div class="topbar-title">Обзор команды</div><span class="badge bb">Только просмотр</span><button class="btn" onclick="chooseProfile(secureAuth.getIdentity()?.profile)">Мой кабинет</button><button class="btn" onclick="goStartScreen()">Профили</button><button class="btn" type="button" onclick="refreshDashboard()">Обновить</button></div><div class="card"><label for="team-finance-month">Период: </label><select id="team-finance-month" onchange="renderTeamFinance()" style="max-width:250px"></select></div><div class="card"><label for="team-finance-manager">Менеджер: </label><select id="team-finance-manager" onchange="renderTeamFinance()" style="max-width:250px"><option value="">Все менеджеры</option></select></div><div id="team-finance-content"></div></div>
 <div id="s-boss" class="screen">
   <div class="topbar">
     <div class="topbar-title">Дашборд руководителя</div><button class="btn" onclick="showProtectionHistory()">История и корзина</button><button class="btn" onclick="secureAuth.downloadBackup().catch(e=>showProtectionMessage(e.message))">Скачать резервную копию</button>
@@ -381,6 +382,7 @@ table{font-size:13px;min-width:900px;table-layout:auto}th{padding:12px 10px;font
       <div class="avatar av-boss" style="width:30px;height:30px;font-size:10px">РУ</div>
       <span class="sync-dot" id="boss-sync"></span>
     </div>
+    <button class="btn" type="button" onclick="refreshDashboard()" title="Обновить страницу и данные" style="padding:5px 10px;font-size:14px">Обновить</button>
     <button class="btn" onclick="goStartScreen()" style="padding:5px 10px;font-size:11px">Профили</button>
     <button class="btn" onclick="logout()" style="padding:5px 10px;font-size:11px">Выйти</button>
   </div>
@@ -2405,22 +2407,23 @@ async function init() {
     for(const el of fields()) {
       if(el.type==='checkbox')el.checked=false;
       else if(el.tagName==='SELECT')el.selectedIndex=0;
-      else if(el.type==='checkbox')el.checked=false;
       else el.value='';
     }
   };
-  let dirty=false;
+  let dirty=false,refreshApproved=false;
+  const dirtyForms=new Set();
   window.bmDrafts={
-    beforeChange(){if(currentUser && currentUser!=='boss')this.persist();reset();dirty=false;},
+    beforeChange(){if(currentUser && currentUser!=='boss')this.persist();reset();dirty=false;dirtyForms.clear();},
     persist(){
       if(!currentUser || currentUser==='boss')return;
       const values=Object.fromEntries(fields().map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]));
-      try{sessionStorage.setItem(key(currentUser),JSON.stringify({values,day:today()}));}catch{}
+      try{sessionStorage.setItem(key(currentUser),JSON.stringify({values,day:today(),dirtyForms:[...dirtyForms]}));}catch{}
     },
     restore(profile){
       try{
         const draft=JSON.parse(sessionStorage.getItem(key(profile))||'null');
         if(!draft)return;
+        for(const form of draft.dirtyForms||[])if(form==='s-'||form==='d-'&&draft.day===today())dirtyForms.add(form);
         for(const el of fields()) {
           if(el.id.startsWith('d-') && draft.day!==today())continue;
           if(Object.prototype.hasOwnProperty.call(draft.values,el.id)){if(el.type==='checkbox')el.checked=!!draft.values[el.id];else el.value=draft.values[el.id];}
@@ -2428,22 +2431,29 @@ async function init() {
       }catch{}
     },
     clearSaved(prefix){
+      dirtyForms.delete(prefix);
       try{
         const draft=JSON.parse(sessionStorage.getItem(key(currentUser))||'null');
-        if(draft){for(const name of Object.keys(draft.values))if(name.startsWith(prefix))delete draft.values[name];sessionStorage.setItem(key(currentUser),JSON.stringify(draft));}
+        if(draft){for(const name of Object.keys(draft.values))if(name.startsWith(prefix))delete draft.values[name];draft.dirtyForms=[...dirtyForms];sessionStorage.setItem(key(currentUser),JSON.stringify(draft));}
       }catch{}
     },
+    hasUnsavedChanges:()=>dirty||dirtyForms.size>0,
+    prepareRefresh(){this.persist();refreshApproved=true;},
     isDirty:()=>dirty,
     resetDirty:()=>{dirty=false;}
   };
-  document.addEventListener('input',event=>{
+  const trackChange=event=>{
     if(event.target.closest('#edit-modal'))dirty=true;
-    if(event.target.closest('#t-sales, #t-day'))window.bmDrafts.persist();
-  });
-  document.addEventListener('change',event=>{if(event.target.closest('#t-sales, #t-day'))window.bmDrafts.persist();});
+    if(event.target.closest('#t-sales, #t-day')){
+      dirtyForms.add(event.target.id.startsWith('d-')?'d-':'s-');
+      window.bmDrafts.persist();
+    }
+  };
+  document.addEventListener('input',trackChange);
+  document.addEventListener('change',trackChange);
   window.addEventListener('beforeunload',event=>{
     window.bmDrafts.persist();
-    if(dirty||saving){event.preventDefault();event.returnValue='';}
+    if(!refreshApproved&&(dirty||saving)){event.preventDefault();event.returnValue='';}
   });
 })();
 
@@ -2474,6 +2484,12 @@ function buildProfileLanding(){
     <span class="mgr-info"><span class="mgr-name" style="display:block">${safeText(m.name)}</span><span class="mgr-sub" style="display:block">${m.id==='boss'?'Полный доступ к дашборду':'Личный кабинет менеджера'}</span></span>
     <span class="role-badge ${m.id==='boss'?'role-boss':'role-mgr'}">${m.id==='boss'?'Руководитель':'Менеджер'}</span>
   </button>`).join('');
+}
+function refreshDashboard(){
+  if(saving){showProtectionMessage('Дождитесь завершения сохранения, затем обновите страницу.');return;}
+  if(window.bmDrafts.hasUnsavedChanges()&&!confirm('Есть несохранённые изменения. Рекомендуем сначала сохранить их. Всё равно обновить страницу?'))return;
+  window.bmDrafts.prepareRefresh();
+  window.location.reload();
 }
 function goStartScreen(){
   if(saving){showProtectionMessage('Дождитесь завершения сохранения.');return;}
