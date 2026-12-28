@@ -4,7 +4,8 @@
   const key = profile => 'bm-draft-v2:'+profile;
   const reset = () => {
     for(const el of fields()) {
-      if(el.tagName==='SELECT')el.selectedIndex=0;
+      if(el.type==='checkbox')el.checked=false;
+      else if(el.tagName==='SELECT')el.selectedIndex=0;
       else if(el.type==='checkbox')el.checked=false;
       else el.value='';
     }
@@ -23,7 +24,7 @@
         if(!draft)return;
         for(const el of fields()) {
           if(el.id.startsWith('d-') && draft.day!==today())continue;
-          if(Object.prototype.hasOwnProperty.call(draft.values,el.id))el.value=draft.values[el.id];
+          if(Object.prototype.hasOwnProperty.call(draft.values,el.id)){if(el.type==='checkbox')el.checked=!!draft.values[el.id];else el.value=draft.values[el.id];}
         }
       }catch{}
     },

@@ -337,7 +337,7 @@ table{font-size:13px;min-width:900px;table-layout:auto}th{padding:12px 10px;font
         <div class="fl"><label>Цена продажи, ₽</label><input type="number" min="0" step="1000" id="s-sum" placeholder="0" oninput="calcMarginAuto()"></div>
         <div class="fl" id="s-purchase-wrap"><label>Цена покупки, ₽</label><input type="number" min="0" step="1000" id="s-purchase" placeholder="0" oninput="calcMarginAuto()"></div>
         <div class="fl"><label>Дата покупки</label><input type="date" id="s-date"></div>
-        <div class="fl" id="s-expense-wrap"><label>Расходы, ₽</label><input type="number" min="0" step="1000" id="s-expense" placeholder="0" oninput="calcMarginAuto()"></div>
+        <div class="fl" id="s-expense-wrap"><label><span id="s-expense-label">Расходы, ₽</span></label><input type="number" min="0" step="1000" id="s-expense" placeholder="0" oninput="calcMarginAuto()"></div><div class="fl" id="s-tax-wrap"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="s-tri-s-tax" onchange="calcMarginAuto()" style="width:18px;height:18px">Нагрузка Три-С 1%</label><div id="s-tax-summary" style="font-size:14px;color:#526373;margin-top:8px" aria-live="polite"></div></div>
         <div class="fl span2" id="s-expense-desc-wrap"><label>Расшифровка расходов</label><input type="text" id="s-expense-desc" placeholder="Например: доставка 50 000, регистрация 15 000..."></div>
         <div class="fl"><label>Личных денег менеджера (к возврату), ₽</label><input type="number" min="0" step="500" id="s-reimburse" placeholder="0"></div>
         <div class="fl" id="s-rate-wrap"><label for="s-bonus-rate">Бонус менеджера, %</label><select id="s-bonus-rate" onchange="calcMarginAuto()"><option value="15">15%</option><option value="20">20%</option></select></div>
@@ -565,7 +565,7 @@ table{font-size:13px;min-width:900px;table-layout:auto}th{padding:12px 10px;font
       <div class="fl"><label>Цена продажи, ₽</label><input type="number" min="0" step="1000" id="e-sum" placeholder="0" oninput="calcMarginAutoEdit()"></div>
       <div class="fl" id="e-purchase-wrap"><label>Цена покупки, ₽</label><input type="number" min="0" step="1000" id="e-purchase" placeholder="0" oninput="calcMarginAutoEdit()"></div>
       <div class="fl"><label>Дата покупки</label><input type="date" id="e-date"></div>
-      <div class="fl" id="e-expense-wrap"><label>Расходы, ₽</label><input type="number" min="0" step="1000" id="e-expense" placeholder="0" oninput="calcMarginAutoEdit()"></div>
+      <div class="fl" id="e-expense-wrap"><label><span id="e-expense-label">Расходы, ₽</span></label><input type="number" min="0" step="1000" id="e-expense" placeholder="0" oninput="calcMarginAutoEdit()"></div><div class="fl" id="e-tax-wrap"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="e-tri-s-tax" onchange="calcMarginAutoEdit()" style="width:18px;height:18px">Нагрузка Три-С 1%</label><div id="e-tax-summary" style="font-size:14px;color:#526373;margin-top:8px" aria-live="polite"></div></div>
       <div class="fl span2"><label>Расшифровка расходов</label><input type="text" id="e-expense-desc" placeholder="Например: доставка 50 000, регистрация 15 000..."></div>
       <div class="fl"><label>Личных денег менеджера (к возврату), ₽</label><input type="number" min="0" step="500" id="e-reimburse" placeholder="0"></div>
       <div class="fl" style="display:flex;align-items:flex-end;padding-bottom:8px"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400;font-size:13px"><input type="checkbox" id="e-reimbursed" style="width:16px;height:16px"> Возвращено менеджеру</label></div>
@@ -1085,7 +1085,7 @@ async function saveSale() {
     comm: document.getElementById('s-comm').value || '',
     ts: Date.now()
   };
-  if(rec.type!=='АВ')rec.bonusRate=Number(document.getElementById('s-bonus-rate').value);
+  if(rec.type!=='АВ'){rec.bonusRate=Number(document.getElementById('s-bonus-rate').value);rec.triSTaxEnabled=!!document.getElementById('s-tri-s-tax').checked;}
   const fingerprint = JSON.stringify({...rec, ts: 0});
   if (!pendingSale || pendingSale.fingerprint !== fingerprint) {
     pendingSale = {fingerprint, id: crypto.randomUUID()};
@@ -1104,7 +1104,7 @@ async function saveSale() {
   ['s-company','s-client','s-contact-name','s-contact-phone','s-tech','s-sum','s-margin','s-purchase','s-expense','s-expense-desc','s-reimburse','s-investor-share','s-bonus','s-bonus-comm','s-comm','s-ship-date'].forEach(f => {
     const el = document.getElementById(f); if (el) el.value = '';
   });
-  document.getElementById('s-company').value='КТ';document.getElementById('s-bonus-rate').value='15';calcMarginAuto();
+  document.getElementById('s-tri-s-tax').checked=false;document.getElementById('s-company').value='КТ';document.getElementById('s-bonus-rate').value='15';calcMarginAuto();
   renderMySales(id);
   renderMyMetrics(id);
 }
@@ -1559,7 +1559,9 @@ function exportSalesToExcel() {
       'Сумма': s.sum || 0,
       'В оборот': s.status === 'Закрыта' ? saleTurnover(s) : 0,
       'Покупка': s.purchase || 0,
-      'Расходы': s.expense || 0,
+      'Расходы': Number(s.expense||0)+triSTaxAmount(saleCompany(s),s.type,s.sum,s.triSTaxEnabled),
+      'Прочие расходы без 1%': s.expense || 0,
+      'Нагрузка Три-С 1%': triSTaxAmount(saleCompany(s),s.type,s.sum,s.triSTaxEnabled),
       'Расшифровка расходов': s.expenseDesc || '',
       'Маржа': s.margin || 0,
       'Тип': s.type || '',
@@ -1777,15 +1779,23 @@ function renderClientSearch() {
     `</tbody></table></div>`;
 }
 
-function calculateDealFinance(company,sum,purchase,expense,rate=15) {
-  const cents=v=>Math.round(Number(v||0)*100),gross=cents(sum)-cents(purchase)-cents(expense);
+function triSTaxAmount(company,type,sum,enabled) { return enabled&&type!=='АВ'&&['Три-С','АС-Три-С'].includes(company)?Math.round(Math.round(Number(sum||0)*100)/100)/100:0; }
+function calculateDealFinance(company,sum,purchase,expense,rate=15,taxEnabled=false) {
+  const cents=v=>Math.round(Number(v||0)*100),tax=triSTaxAmount(company,'Безнал',sum,taxEnabled),gross=cents(sum)-cents(purchase)-cents(expense)-cents(tax);
   const investor=['Три-С','АС-Три-С'].includes(company),percent=investor?15:(Number(rate)===20?20:15);
   let bonus=Math.round(Math.max(0,gross)*percent/100),share=0;
   if(investor){share=Math.round((gross-bonus)/2);bonus=gross-2*share;if(gross<0){share=gross/2;bonus=0;}}
-  return {gross:gross/100,bonus:bonus/100,investorShare:share/100,margin:(investor?share:gross)/100,rate:percent,investor};
+  return {tax,expenseTotal:(cents(expense)+cents(tax))/100,gross:gross/100,bonus:bonus/100,investorShare:share/100,margin:(investor?share:gross)/100,rate:percent,investor};
 }
 function updateDealFinance(prefix,auto) {
   const el=name=>document.getElementById(prefix+'-'+name),av=el('type').value==='АВ',company=el('company').value||'КТ';
+  const eligible=!av&&['Три-С','АС-Три-С'].includes(company);
+  el('tax-wrap').style.display=eligible?'':'none';el('tri-s-tax').disabled=!auto;
+  if(!eligible)el('tri-s-tax').checked=false;
+  const tax=triSTaxAmount(company,el('type').value,el('sum').value,auto&&el('tri-s-tax').checked);
+  const money=n=>Number(n).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽';
+  el('expense-label').textContent=tax||el('tri-s-tax').checked?'Расходы без нагрузки 1%, ₽':'Расходы, ₽';
+  el('tax-summary').textContent=auto?(el('tri-s-tax').checked?'1% от цены продажи: '+money(tax):'Нагрузка выключена')+' · Всего расходов: '+money(Number(el('expense').value||0)+tax):'Прежний расчёт: исходные суммы сохранены.';
   el('rate-wrap').style.display=auto&&!av?'':'none';el('gross-wrap').style.display=auto&&!av?'':'none';
   el('bonus-rate').disabled=['Три-С','АС-Три-С'].includes(company);
   el('investor-share-wrap').style.display=auto&&!av&&!['Три-С','АС-Три-С'].includes(company)?'none':'';
@@ -1793,9 +1803,9 @@ function updateDealFinance(prefix,auto) {
   el('margin-label').textContent=auto&&!av?(['Три-С','АС-Три-С'].includes(company)?'Доля АС — в маржу АС, ₽':'Грязная маржа '+company+', ₽'):'Маржа, ₽';
   if(!auto){el('finance-note').textContent='Ранее сохранённая сделка: прежний расчёт и суммы.';return;}
   if(av){el('margin').value=Number(el('sum').value||0);el('investor-share').value=0;el('finance-note').textContent='АВ: прежний расчёт, бонус указывается вручную.';return;}
-  const f=calculateDealFinance(company,el('sum').value,el('purchase').value,el('expense').value,el('bonus-rate').value);
+  const f=calculateDealFinance(company,el('sum').value,el('purchase').value,el('expense').value,el('bonus-rate').value,el('tri-s-tax').checked);
   el('bonus-rate').value=String(f.rate);el('gross').value=f.gross;el('bonus').value=f.bonus;el('investor-share').value=f.investorShare;el('margin').value=f.margin;
-  el('finance-note').textContent=f.investor?'Продажа − покупка − расходы = грязная маржа. Бонус 15%; остаток поровну инвестору и АС. При убытке бонус 0; убыток делится поровну. При округлении бонус может отличаться на 1 копейку для равенства долей.':'Продажа − покупка − расходы = грязная маржа. Бонус рассчитывается отдельно и не уменьшает маржу в итогах.';
+  el('finance-note').textContent=f.investor?'Продажа − покупка − расходы'+(f.tax?' − нагрузка 1%':'')+' = грязная маржа. Бонус 15%; остаток поровну инвестору и АС. При убытке бонус 0; убыток делится поровну. При округлении бонус может отличаться на 1 копейку для равенства долей.':'Продажа − покупка − расходы = грязная маржа. Бонус рассчитывается отдельно и не уменьшает маржу в итогах.';
 }
 function calcMarginAuto() { updateDealFinance('s',true); }
 
@@ -2202,6 +2212,7 @@ function openEditModal(handle) {
   document.getElementById('e-bonus-comm').value = s.bonusComm || '';
   document.getElementById('e-comm').value = s.comm || '';
   document.getElementById('e-bonus-rate').value=String(s.bonusRate||15);
+  document.getElementById('e-tri-s-tax').checked=!!s.triSTaxEnabled;
   updateDealFinance('e',s.bonusRate!==undefined);
   // Не пересчитываем маржу автоматом при открытии — загружаем сохранённое значение
   // Пересчёт произойдёт только если пользователь сам изменит сумму/покупку/расходы
@@ -2249,6 +2260,7 @@ async function saveEditSale() {
   if(before.bonusRate!==undefined){
     updateDealFinance('e',true);
     updated.bonusRate=Number(document.getElementById('e-bonus-rate').value);
+    updated.triSTaxEnabled=!!document.getElementById('e-tri-s-tax').checked;
     updated.margin=Number(document.getElementById('e-margin').value||0);
     updated.investorShare=Number(document.getElementById('e-investor-share').value||0);
     updated.bonus=updated.status==='Закрыта'?Number(document.getElementById('e-bonus').value||0):0;
@@ -2391,7 +2403,8 @@ async function init() {
   const key = profile => 'bm-draft-v2:'+profile;
   const reset = () => {
     for(const el of fields()) {
-      if(el.tagName==='SELECT')el.selectedIndex=0;
+      if(el.type==='checkbox')el.checked=false;
+      else if(el.tagName==='SELECT')el.selectedIndex=0;
       else if(el.type==='checkbox')el.checked=false;
       else el.value='';
     }
@@ -2410,7 +2423,7 @@ async function init() {
         if(!draft)return;
         for(const el of fields()) {
           if(el.id.startsWith('d-') && draft.day!==today())continue;
-          if(Object.prototype.hasOwnProperty.call(draft.values,el.id))el.value=draft.values[el.id];
+          if(Object.prototype.hasOwnProperty.call(draft.values,el.id)){if(el.type==='checkbox')el.checked=!!draft.values[el.id];else el.value=draft.values[el.id];}
         }
       }catch{}
     },

@@ -134,6 +134,9 @@
                     "nextCall": {
                       ".validate": "newData.isString() && newData.val().length <= 10000 && !newData.val().contains('<') && !newData.val().contains('>')"
                     },
+                    "triSTaxEnabled": {
+                      ".validate": "newData.isBoolean() && (newData.val() == false || newData.parent().child('bonusRate').exists() && newData.parent().child('type').val() != 'АВ' && (newData.parent().child('company').val() == 'Три-С' || newData.parent().child('company').val() == 'АС-Три-С'))"
+                    },
                     "bonusRate": {
                       ".validate": "newData.isNumber() && (newData.val() == 15 || newData.val() == 20) && (newData.parent().child('type').val() == 'АВ' || (newData.parent().child('company').val() != 'Три-С' && newData.parent().child('company').val() != 'АС-Три-С') || newData.val() == 15)"
                     },

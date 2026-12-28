@@ -167,6 +167,11 @@ async function main(){
  fa=structuredClone(fb);delete fa.sales.find(s=>s.id==='automatic').bonusRate;await assert.rejects(()=>financeStore.save({id:'drop_rate',action:'save',before:fb,after:fa}));
  fa=structuredClone(fb);fa.sales.find(s=>s.id==='sale1').bonusRate=15;await assert.rejects(()=>financeStore.save({id:'convert_old',action:'save',before:fb,after:fa}));
  fa=structuredClone(fb);Object.assign(fa.sales.find(s=>s.id==='automatic'),{company:'АС',bonusRate:20,margin:300000,bonus:60000,investorShare:0});await financeStore.save({id:'as_twenty',action:'save',before:fb,after:fa});
+ fb=(await financeStore.read()).data;fa=structuredClone(fb);Object.assign(fa.sales.find(s=>s.id==='automatic'),{company:'Три-С',bonusRate:15,triSTaxEnabled:true,sum:4400000,purchase:3700000,expense:257600,margin:169320,bonus:59760,investorShare:169320});await financeStore.save({id:'tax_on',action:'save',before:fb,after:fa});
+ let tr=await get('ilya','spark/profiles/ilya/sales/automatic');assert.equal(tr.versions[tr.head].payload.triSTaxEnabled,true);assert.equal((await get('artg','spark/teamView/sales/ilya/automatic')).margin,169320);
+ fb=(await financeStore.read()).data;fa=structuredClone(fb);Object.assign(fa.sales.find(s=>s.id==='automatic'),{company:'КТ'});await assert.rejects(()=>financeStore.save({id:'tax_bad_company',action:'save',before:fb,after:fa}));
+ fa=structuredClone(fb);Object.assign(fa.sales.find(s=>s.id==='automatic'),{triSTaxEnabled:false,margin:188020,bonus:66360,investorShare:188020});await financeStore.save({id:'tax_off',action:'save',before:fb,after:fa});
+ console.log('PASS tax checkbox persists only for eligible automatic investor deals and keeps shared values atomic');
  fb=(await financeStore.read()).data;fa=structuredClone(fb);Object.assign(fa.sales.find(s=>s.id==='automatic'),{company:'Три-С',bonusRate:15,sum:100,purchase:200,expense:20,margin:-60,bonus:0,investorShare:-60});await financeStore.save({id:'split_loss',action:'save',before:fb,after:fa});financeStore.close();
  console.log('PASS new automatic finance persists rate and equal shares atomically, rejects unsupported rates and mode removal, preserves legacy mode');
  await admin.ref('spark/access/ilya/enabled').set(false);await assert.rejects(()=>get('ilya','spark/profiles/ilya'));await assert.rejects(()=>get('ilya','spark/teamView'));

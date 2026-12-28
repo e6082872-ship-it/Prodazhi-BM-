@@ -201,3 +201,19 @@ test('every manager saves new automatic deals, edits their rate and leaves old f
   await c.run('saveEditSale()');assert.equal(c.run('db.sales[0].margin'),123);assert.equal(c.run('db.sales[0].bonus'),456);assert.equal(c.run('db.sales[0].investorShare'),789);assert.equal(c.run('db.sales[0].bonusRate'),undefined);
  }
 });
+
+test('Tri-S 1% is taken from final sale before bonus and equal shares, and never duplicates manual expenses',()=>{
+ const c=protectedPage();for(const company of ['Три-С','АС-Три-С']){const f=c.run(`calculateDealFinance('${company}',4400000,3700000,257600,15,true)`);assert.equal(f.tax,44000);assert.equal(f.expenseTotal,301600);assert.equal(f.gross,398400);assert.equal(f.bonus,59760);assert.equal(f.margin,169320);assert.equal(f.investorShare,169320);}
+ for(const company of ['АС','КТ'])assert.equal(c.run(`calculateDealFinance('${company}',4400000,3700000,257600,15,true).tax`),0);assert.equal(c.run("triSTaxAmount('Три-С','АВ',4400000,true)"),0);
+ for(const [field,value]of Object.entries({company:'Три-С',sum:4400000,purchase:3700000,expense:257600,type:'Безнал','bonus-rate':15}))c.el('s-'+field).value=value;
+ c.el('s-tri-s-tax').checked=true;c.run('calcMarginAuto();calcMarginAuto()');assert.equal(Number(c.el('s-gross').value),398400);assert.equal(Number(c.el('s-expense').value),257600);
+ c.el('s-tri-s-tax').checked=false;c.run('calcMarginAuto()');assert.equal(Number(c.el('s-gross').value),442400);
+ c.el('s-tri-s-tax').checked=true;c.el('s-sum').value=4500000;c.run('calcMarginAuto()');assert.equal(Number(c.el('s-gross').value),497400);
+});
+test('tax choice survives create/edit round trips and toggling off restores original financial amounts',async()=>{
+ const c=protectedPage();c.run("currentUser='ilya';saveDB=async change=>{change(db);return true};renderMySales=()=>{};renderMyMetrics=()=>{};");
+ for(const [field,value]of Object.entries({company:'Три-С',sum:4400000,purchase:3700000,expense:257600,type:'Безнал',status:'Закрыта','ship-date':'2026-12-29','bonus-rate':15,date:'2026-12-01'}))c.el('s-'+field).value=value;
+ c.el('s-tri-s-tax').checked=true;await c.run('saveSale()');assert.equal(c.run('db.sales[0].triSTaxEnabled'),true);assert.equal(c.run('db.sales[0].expense'),257600);assert.equal(c.run('db.sales[0].margin'),169320);assert.equal(c.el('s-tri-s-tax').checked,false);
+ c.run('openEditModal(saleHandle(db.sales[0]))');assert.equal(c.el('e-tri-s-tax').checked,true);assert.equal(Number(c.el('e-gross').value),398400);
+ c.el('e-tri-s-tax').checked=false;await c.run('saveEditSale()');assert.equal(c.run('db.sales[0].triSTaxEnabled'),false);assert.equal(c.run('db.sales[0].expense'),257600);assert.equal(c.run('db.sales[0].margin'),188020);
+});

@@ -27,6 +27,7 @@ for kind in ['sales','activity','plans']:
         new_time="newData.child('payload/statusChangedAt')"
         changed="(!"+prior_record+".exists() || "+prior+".child('deleted').val() == true || "+prior+".child('payload/status').val() != newData.child('payload/status').val())"
         version['.validate']+=" && (!"+prior_record+".exists() ? (!"+new_time+".exists() || "+new_time+".val() == now) : (!"+new_time+".exists() ? (!"+old_time+".exists() && (newData.child('deleted').val() == true || !"+changed+")) : "+new_time+".val() == (newData.child('deleted').val() == false && "+changed+" ? now : "+old_time+".val())))"
+        payload['triSTaxEnabled']={'.validate':"newData.isBoolean() && (newData.val() == false || newData.parent().child('bonusRate').exists() && newData.parent().child('type').val() != 'АВ' && (newData.parent().child('company').val() == 'Три-С' || newData.parent().child('company').val() == 'АС-Три-С'))"}
         payload['bonusRate']={'.validate':"newData.isNumber() && (newData.val() == 15 || newData.val() == 20) && (newData.parent().child('type').val() == 'АВ' || (newData.parent().child('company').val() != 'Три-С' && newData.parent().child('company').val() != 'АС-Три-С') || newData.val() == 15)"}
         payload['statusChangedAt']={'.validate':'newData.isNumber() && newData.val() >= 0 && newData.val() <= now'}
         old_amount=prior+".child('payload/bonusPaidAmount')"
