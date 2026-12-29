@@ -44,7 +44,7 @@ function renderManagerMetricDetails(model){
     return html+renderBonusBreakdown(model.records);
   }else{
     const extraField=['bonus','reimburse','investorShare','asShare'].includes(model.field)?model.field:'margin';
-    const extra={bonus:'Бонус',reimburse:'К возврату',investorShare:'Доля инвестора',margin:'Маржа',asShare:'Доля АС'}[extraField];
+    const extra=model.kind==='av'||model.kind==='avCount'?'Чистая сумма АВ':{bonus:'Бонус',reimburse:'К возврату',investorShare:'Доля инвестора',margin:'Маржа',asShare:'Доля АС'}[extraField];
     html+='<div style="overflow-x:auto"><table style="table-layout:auto;min-width:740px"><thead><tr><th>Дата сделки</th><th>Отгрузка</th>'+(model.team?'<th>Менеджер</th>':'')+'<th>Компания</th><th>Клиент</th><th>Техника</th><th>Сумма</th><th>'+extra+'</th><th>Тип</th><th>Статус</th></tr></thead><tbody>';
     for(const s of model.records)html+='<tr>'+td(fmtDate(s.date),true)+td(fmtDate(s.shipDate)||'—',true)+(model.team?td(mgrById(s.mgr)?.name||s.mgr):'')+td(saleCompany(s))+td(s.client||'—')+td(s.tech||'—')+td(amount(s.sum),true)+td(amount(s[extraField]),true)+td(s.type||'—')+td(s.status||'—')+'</tr>';
   }

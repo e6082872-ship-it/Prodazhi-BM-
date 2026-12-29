@@ -187,14 +187,15 @@ tr:last-child td{border-bottom:none}
       </div>
       <div style="font-size:11px;color:#888;margin:12px 0 8px;font-weight:500;text-transform:uppercase;letter-spacing:.04em">Техника и сделка</div>
       <div class="fgrid" style="margin-bottom:0">
-        <div class="fl"><label>Тип оплаты</label><select id="s-type" onchange="toggleAVFields()"><option>Наличные</option><option>Безнал</option><option>Лизинг</option><option>АВ</option></select></div>
-        <div class="fl span2"><label>Техника</label><input type="text" id="s-tech" placeholder="Марка, модель, год"></div>
-        <div class="fl"><label>Цена продажи, ₽</label><input type="number" min="0" step="1000" id="s-sum" placeholder="0" oninput="calcMarginAuto()"></div>
+        <div class="fl span2" id="s-tech-wrap"><label>Техника</label><input type="text" id="s-tech" placeholder="Марка, модель, год"></div>
+        <div class="fl" id="s-type-wrap"><label>Тип оплаты</label><select id="s-type" onchange="toggleAVFields()"><option>Наличные</option><option>Безнал</option><option>Лизинг</option><option>АВ</option></select></div>
+        <div class="fl" id="s-sum-wrap"><label><span id="s-sum-label">Цена продажи, ₽</span></label><input type="number" min="0" step="1000" id="s-sum" placeholder="0" oninput="calcMarginAuto()"></div>
         <div class="fl" id="s-purchase-wrap"><label>Цена покупки, ₽</label><input type="number" min="0" step="1000" id="s-purchase" placeholder="0" oninput="calcMarginAuto()"></div>
-        <div class="fl"><label>Дата покупки</label><input type="date" id="s-date"></div>
+        <div class="fl" id="s-date-wrap"><label>Дата покупки</label><input type="date" id="s-date"></div>
         <div class="fl" id="s-expense-wrap"><label><span id="s-expense-label">Расходы, ₽</span></label><input type="number" min="0" step="1000" id="s-expense" placeholder="0" oninput="calcMarginAuto()"></div><div class="fl" id="s-tax-wrap"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="s-tri-s-tax" onchange="calcMarginAuto()" style="width:18px;height:18px">Нагрузка Три-С 1%</label><div id="s-tax-summary" style="font-size:14px;color:#526373;margin-top:8px" aria-live="polite"></div></div>
         <div class="fl span2" id="s-expense-desc-wrap"><label>Расшифровка расходов</label><input type="text" id="s-expense-desc" placeholder="Например: доставка 50 000, регистрация 15 000..."></div>
-        <div class="fl"><label>Личных денег менеджера (к возврату), ₽</label><input type="number" min="0" step="500" id="s-reimburse" placeholder="0"></div>
+      <div class="fl span2" id="s-av-net-wrap" style="display:none"><label for="s-av-net">Чистая сумма АВ за минусом расходов, ₽</label><input type="number" step="0.01" id="s-av-net" readonly style="background:#f8f8f8" aria-live="polite"></div>
+        <div class="fl" id="s-reimburse-wrap"><label>Личных денег менеджера (к возврату), ₽</label><input type="number" min="0" step="500" id="s-reimburse" placeholder="0"></div>
         <div class="fl" id="s-rate-wrap"><label for="s-bonus-rate">Бонус менеджера, %</label><select id="s-bonus-rate" onchange="calcMarginAuto()"><option value="15">15%</option><option value="20">20%</option></select></div>
       <div class="fl" id="s-gross-wrap"><label>Грязная маржа, ₽</label><input type="number" id="s-gross" readonly style="background:#f8f8f8"></div>
 
@@ -204,8 +205,8 @@ tr:last-child td{border-bottom:none}
       <div class="fgrid">
         <div class="fl"><label>Статус</label><select id="s-status" onchange="calcMarginAuto()"><option>Аванс получен</option><option>В работе</option><option>Закрыта</option><option>Отменена</option></select></div>
         <div class="fl"><label>Дата продажи / отгрузки</label><input type="date" id="s-ship-date"></div>
-        <div class="fl"><label>Бонус, ₽ (только при закрытии)</label><input type="number" min="0" step="0.01" id="s-bonus" placeholder="0"></div><div class="fl" id="s-investor-share-wrap"><label>Доля инвестора, ₽</label><input type="number" step="0.01" id="s-investor-share" placeholder="0"></div><div class="fl" id="s-margin-wrap"><label><span id="s-margin-label">Маржа, ₽</span> <span style="font-size:10px;color:#1a7a4a">(авто)</span></label><input type="number" id="s-margin" placeholder="0" style="background:#f8f8f8" readonly></div><p class="fl span2" id="s-finance-note" style="font-size:14px;color:#526373"></p>
-        <div class="fl"><label>Комментарий к бонусу</label><input type="text" id="s-bonus-comm" placeholder="Описание бонуса..."></div>
+        <div class="fl" id="s-bonus-wrap"><label>Бонус, ₽ (только при закрытии)</label><input type="number" min="0" step="0.01" id="s-bonus" placeholder="0"></div><div class="fl" id="s-investor-share-wrap"><label>Доля инвестора, ₽</label><input type="number" step="0.01" id="s-investor-share" placeholder="0"></div><div class="fl" id="s-margin-wrap"><label><span id="s-margin-label">Маржа, ₽</span> <span style="font-size:10px;color:#1a7a4a">(авто)</span></label><input type="number" id="s-margin" placeholder="0" style="background:#f8f8f8" readonly></div><p class="fl span2" id="s-finance-note" style="font-size:14px;color:#526373"></p>
+        <div class="fl" id="s-bonus-comm-wrap"><label>Комментарий к бонусу</label><input type="text" id="s-bonus-comm" placeholder="Описание бонуса..."></div>
         <div class="fl span2"><label>Комментарий</label><textarea id="s-comm" placeholder="Детали сделки..."></textarea></div>
       </div>
       <button class="btn btn-p" onclick="saveSale()">Добавить сделку</button>
@@ -414,23 +415,24 @@ tr:last-child td{border-bottom:none}
       <div class="fl"><label>Клиент</label><input type="text" id="e-client" placeholder="ООО / ИП / ФИО"></div>
       <div class="fl"><label>Имя контакта</label><input type="text" id="e-contact-name" placeholder="Имя менеджера/владельца"></div>
       <div class="fl"><label>Телефон</label><input type="text" id="e-contact-phone" placeholder="+7..."></div>
-      <div class="fl span2"><label>Техника</label><input type="text" id="e-tech" placeholder="Марка, модель"></div>
-      <div class="fl"><label>Тип оплаты</label><select id="e-type" onchange="toggleAVFieldsEdit()"><option>Наличные</option><option>Безнал</option><option>Лизинг</option><option>АВ</option></select></div>
-      <div class="fl"><label>Цена продажи, ₽</label><input type="number" min="0" step="1000" id="e-sum" placeholder="0" oninput="calcMarginAutoEdit()"></div>
+      <div class="fl span2" id="e-tech-wrap"><label>Техника</label><input type="text" id="e-tech" placeholder="Марка, модель"></div>
+      <div class="fl" id="e-type-wrap"><label>Тип оплаты</label><select id="e-type" onchange="toggleAVFieldsEdit()"><option>Наличные</option><option>Безнал</option><option>Лизинг</option><option>АВ</option></select></div>
+      <div class="fl" id="e-sum-wrap"><label><span id="e-sum-label">Цена продажи, ₽</span></label><input type="number" min="0" step="1000" id="e-sum" placeholder="0" oninput="calcMarginAutoEdit()"></div>
       <div class="fl" id="e-purchase-wrap"><label>Цена покупки, ₽</label><input type="number" min="0" step="1000" id="e-purchase" placeholder="0" oninput="calcMarginAutoEdit()"></div>
-      <div class="fl"><label>Дата покупки</label><input type="date" id="e-date"></div>
+      <div class="fl" id="e-date-wrap"><label>Дата покупки</label><input type="date" id="e-date"></div>
       <div class="fl" id="e-expense-wrap"><label><span id="e-expense-label">Расходы, ₽</span></label><input type="number" min="0" step="1000" id="e-expense" placeholder="0" oninput="calcMarginAutoEdit()"></div><div class="fl" id="e-tax-wrap"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="e-tri-s-tax" onchange="calcMarginAutoEdit()" style="width:18px;height:18px">Нагрузка Три-С 1%</label><div id="e-tax-summary" style="font-size:14px;color:#526373;margin-top:8px" aria-live="polite"></div></div>
-      <div class="fl span2"><label>Расшифровка расходов</label><input type="text" id="e-expense-desc" placeholder="Например: доставка 50 000, регистрация 15 000..."></div>
-      <div class="fl"><label>Личных денег менеджера (к возврату), ₽</label><input type="number" min="0" step="500" id="e-reimburse" placeholder="0"></div>
-      <div class="fl" style="display:flex;align-items:flex-end;padding-bottom:8px"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400;font-size:13px"><input type="checkbox" id="e-reimbursed" style="width:16px;height:16px"> Возвращено менеджеру</label></div>
+      <div class="fl span2" id="e-expense-desc-wrap"><label>Расшифровка расходов</label><input type="text" id="e-expense-desc" placeholder="Например: доставка 50 000, регистрация 15 000..."></div>
+      <div class="fl span2" id="e-av-net-wrap" style="display:none"><label for="e-av-net">Чистая сумма АВ за минусом расходов, ₽</label><input type="number" step="0.01" id="e-av-net" readonly style="background:#f8f8f8" aria-live="polite"></div>
+      <div class="fl" id="e-reimburse-wrap"><label>Личных денег менеджера (к возврату), ₽</label><input type="number" min="0" step="500" id="e-reimburse" placeholder="0"></div>
+      <div class="fl" id="e-reimbursed-wrap" style="display:flex;align-items:flex-end;padding-bottom:8px"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400;font-size:13px"><input type="checkbox" id="e-reimbursed" style="width:16px;height:16px"> Возвращено менеджеру</label></div>
       <div class="fl" id="e-rate-wrap"><label for="e-bonus-rate">Бонус менеджера, %</label><select id="e-bonus-rate" onchange="calcMarginAutoEdit()"><option value="15">15%</option><option value="20">20%</option></select></div>
       <div class="fl" id="e-gross-wrap"><label>Грязная маржа, ₽</label><input type="number" id="e-gross" readonly style="background:#f8f8f8"></div>
 
 
       <div class="fl"><label>Статус</label><select id="e-status" onchange="calcMarginAutoEdit()"><option>Аванс получен</option><option>В работе</option><option>Закрыта</option><option>Отменена</option></select></div>
       <div class="fl"><label>Дата продажи / отгрузки</label><input type="date" id="e-ship-date"></div>
-      <div class="fl"><label>Бонус, ₽</label><input type="number" min="0" step="0.01" id="e-bonus" placeholder="0"></div><div class="fl" id="e-investor-share-wrap"><label>Доля инвестора, ₽</label><input type="number" step="0.01" id="e-investor-share" placeholder="0"></div><div class="fl"><label><span id="e-margin-label">Маржа, ₽</span> <span style="font-size:10px;color:#1a7a4a">(авто)</span></label><input type="number" id="e-margin" placeholder="0" style="background:#f8f8f8" readonly></div><p class="fl span2" id="e-finance-note" style="font-size:14px;color:#526373"></p>
-      <div class="fl"><label>Комментарий к бонусу</label><input type="text" id="e-bonus-comm" placeholder="Описание бонуса..."></div>
+      <div class="fl" id="e-bonus-wrap"><label>Бонус, ₽</label><input type="number" min="0" step="0.01" id="e-bonus" placeholder="0"></div><div class="fl" id="e-investor-share-wrap"><label>Доля инвестора, ₽</label><input type="number" step="0.01" id="e-investor-share" placeholder="0"></div><div class="fl" id="e-margin-wrap"><label><span id="e-margin-label">Маржа, ₽</span> <span style="font-size:10px;color:#1a7a4a">(авто)</span></label><input type="number" id="e-margin" placeholder="0" style="background:#f8f8f8" readonly></div><p class="fl span2" id="e-finance-note" style="font-size:14px;color:#526373"></p>
+      <div class="fl" id="e-bonus-comm-wrap"><label>Комментарий к бонусу</label><input type="text" id="e-bonus-comm" placeholder="Описание бонуса..."></div>
       <div class="fl span2"><label>Комментарий</label><textarea id="e-comm" placeholder="Детали сделки..."></textarea></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -1000,6 +1002,7 @@ async function saveSale() {
     ts: Date.now()
   };
   if(rec.type!=='АВ'){rec.bonusRate=Number(document.getElementById('s-bonus-rate').value);rec.triSTaxEnabled=!!document.getElementById('s-tri-s-tax').checked;}
+  applyAVFinance(rec);
   const fingerprint = JSON.stringify({...rec, ts: 0});
   if (!pendingSale || pendingSale.fingerprint !== fingerprint) {
     pendingSale = {fingerprint, id: crypto.randomUUID()};
@@ -1698,22 +1701,44 @@ function calculateDealFinance(company,sum,purchase,expense,rate=15,taxEnabled=fa
   if(investor){share=Math.round((gross-bonus)/2);bonus=gross-2*share;if(gross<0){share=gross/2;bonus=0;}}
   return {tax,expenseTotal:(cents(expense)+cents(tax))/100,gross:gross/100,bonus:bonus/100,investorShare:share/100,margin:(investor?share:gross)/100,rate:percent,investor};
 }
+function avNetAmount(sum,expense){return (Math.round(Number(sum||0)*100)-Math.round(Number(expense||0)*100))/100;}
+function applyAVFinance(record,before=null){
+  if(record.type!=='АВ')return;
+  record.margin=avNetAmount(record.sum,record.expense);
+  // Hidden controls must not create new bonus/share/debt; retain historical entries.
+  for(const name of ['purchase','reimburse','investorShare','bonus'])record[name]=before?.[name]??0;
+  record.reimbursed=before?.reimbursed??false;record.bonusComm=before?.bonusComm||'';
+  if(before?.type!=='АВ'){record.bonus=0;record.investorShare=0;record.bonusComm='';}
+  if(record.triSTaxEnabled!==undefined)record.triSTaxEnabled=false;
+}
+function layoutAVFields(prefix,av){
+  const el=name=>document.getElementById(prefix+'-'+name);
+  el('sum-label').textContent=av?'Сумма АВ, ₽':'Цена продажи, ₽';
+  el('sum').step=av?'0.01':'1000';el('expense').step=av?'0.01':'1000';
+  for(const name of ['purchase','reimburse','reimbursed','bonus','bonus-comm','margin']){
+    const wrap=el(name+'-wrap');if(wrap)wrap.style.display=av?'none':(name==='reimbursed'?'flex':'');
+  }
+  el('expense-wrap').style.display='';el('av-net-wrap').style.display=av?'':'none';
+  // Move the existing date control, preserving values, focus order and drafts.
+  el(av?'type-wrap':'purchase-wrap').after?.(el('date-wrap'));
+}
 function updateDealFinance(prefix,auto) {
   const el=name=>document.getElementById(prefix+'-'+name),av=el('type').value==='АВ',company=el('company').value||'КТ';
+  layoutAVFields(prefix,av);
   const eligible=!av&&['Три-С','АС-Три-С'].includes(company);
   el('tax-wrap').style.display=eligible?'':'none';el('tri-s-tax').disabled=!auto;
   if(!eligible)el('tri-s-tax').checked=false;
   const tax=triSTaxAmount(company,el('type').value,el('sum').value,auto&&el('tri-s-tax').checked);
   const money=n=>Number(n).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽';
-  el('expense-label').textContent=tax||el('tri-s-tax').checked?'Расходы без нагрузки 1%, ₽':'Расходы, ₽';
+  el('expense-label').textContent=av?'Сумма расходов, ₽':tax||el('tri-s-tax').checked?'Расходы без нагрузки 1%, ₽':'Расходы, ₽';
   el('tax-summary').textContent=auto?(el('tri-s-tax').checked?'1% от цены продажи: '+money(tax):'Нагрузка выключена')+' · Всего расходов: '+money(Number(el('expense').value||0)+tax):'Прежний расчёт: исходные суммы сохранены.';
   el('rate-wrap').style.display=auto&&!av?'':'none';el('gross-wrap').style.display=auto&&!av?'':'none';
   el('bonus-rate').disabled=['Три-С','АС-Три-С'].includes(company);
-  el('investor-share-wrap').style.display=auto&&!av&&!['Три-С','АС-Три-С'].includes(company)?'none':'';
+  el('investor-share-wrap').style.display=av||auto&&!['Три-С','АС-Три-С'].includes(company)?'none':'';
   el('bonus').readOnly=auto&&!av;el('investor-share').readOnly=auto&&!av;
   el('margin-label').textContent=auto&&!av?(['Три-С','АС-Три-С'].includes(company)?'Доля АС — в маржу АС, ₽':'Грязная маржа '+company+', ₽'):'Маржа, ₽';
+  if(av){el('margin').value=avNetAmount(el('sum').value,el('expense').value);el('av-net').value=el('margin').value;el('finance-note').textContent='В итог АВ входит сумма за минусом расходов.';return;}
   if(!auto){el('finance-note').textContent='Ранее сохранённая сделка: прежний расчёт и суммы.';return;}
-  if(av){el('margin').value=Number(el('sum').value||0);el('investor-share').value=0;el('finance-note').textContent='АВ: прежний расчёт, бонус указывается вручную.';return;}
   const f=calculateDealFinance(company,el('sum').value,el('purchase').value,el('expense').value,el('bonus-rate').value,el('tri-s-tax').checked);
   el('bonus-rate').value=String(f.rate);el('gross').value=f.gross;el('bonus').value=f.bonus;el('investor-share').value=f.investorShare;el('margin').value=f.margin;
   el('finance-note').textContent=f.investor?'Продажа − покупка − расходы'+(f.tax?' − нагрузка 1%':'')+' = грязная маржа. Бонус 15%; остаток поровну инвестору и АС. При убытке бонус 0; убыток делится поровну. При округлении бонус может отличаться на 1 копейку для равенства долей.':'Продажа − покупка − расходы = грязная маржа. Бонус рассчитывается отдельно и не уменьшает маржу в итогах.';
@@ -1726,12 +1751,6 @@ function calcMarginAuto(useTaxDefault=false) {
 function toggleAVFields() {
   const taxWasHidden=document.getElementById('s-tax-wrap').style.display==='none';
   const isAV = document.getElementById('s-type').value === 'АВ';
-  document.getElementById('s-purchase-wrap').style.display = isAV ? 'none' : '';
-  document.getElementById('s-expense-wrap').style.display = isAV ? 'none' : '';
-  if (isAV) {
-    document.getElementById('s-purchase').value = 0;
-    document.getElementById('s-expense').value = 0;
-  }
   calcMarginAuto(!isAV&&taxWasHidden);
 }
 
@@ -1739,7 +1758,7 @@ function legacyMarginAutoEdit() {
   const type = document.getElementById('e-type').value;
   const sum = Number(document.getElementById('e-sum').value || 0);
   if (type === 'АВ') {
-    document.getElementById('e-margin').value = sum;
+    document.getElementById('e-margin').value = avNetAmount(sum,document.getElementById('e-expense').value);
     return;
   }
   const purchase = Number(document.getElementById('e-purchase').value || 0);
@@ -1748,14 +1767,9 @@ function legacyMarginAutoEdit() {
   document.getElementById('e-margin').value = margin > 0 ? margin : 0;
 }
 
-function calcMarginAutoEdit(){if(editRecord?.bonusRate!==undefined)updateDealFinance('e',true);else legacyMarginAutoEdit();}
+function calcMarginAutoEdit(){if(editRecord?.bonusRate!==undefined)updateDealFinance('e',true);else{updateDealFinance('e',false);legacyMarginAutoEdit();}}
 
 function toggleAVFieldsEdit() {
-  const isAV = document.getElementById('e-type').value === 'АВ';
-  const pw = document.getElementById('e-purchase-wrap');
-  const ew = document.getElementById('e-expense-wrap');
-  if (pw) pw.style.display = isAV ? 'none' : '';
-  if (ew) ew.style.display = isAV ? 'none' : '';
   calcMarginAutoEdit();
 }
 
@@ -1857,7 +1871,7 @@ function showAVDeals() {
     el.innerHTML = '<div class="empty">Сделок нет</div>';
   } else {
     const totalMarg = deals.reduce((s,x) => s + Number(x.margin||0), 0);
-    el.innerHTML = `<div style="font-size:11px;color:#888;margin-bottom:10px">Всего: ${deals.length} сделок, сумма ₽${fmt(totalMarg)}</div>
+    el.innerHTML = `<div style="font-size:11px;color:#888;margin-bottom:10px">Всего: ${deals.length} сделок, чистая сумма АВ ₽${fmt(totalMarg)}</div>
     <div style="overflow-x:auto"><table>
       <thead><tr>
         <th style="width:50px">Дата</th>
@@ -1865,7 +1879,7 @@ function showAVDeals() {
         <th style="width:65px">Менеджер</th>
         <th style="width:90px">Клиент</th>
         <th style="width:90px">Техника</th>
-        <th style="width:65px">Сумма</th>
+        <th style="width:65px">Чистая сумма АВ</th>
         <th style="width:30px"></th>
       </tr></thead>
       <tbody>` +
@@ -2129,13 +2143,7 @@ function openEditModal(handle) {
   document.getElementById('e-bonus-rate').value=String(s.bonusRate||15);
   document.getElementById('e-tri-s-tax').checked=!!s.triSTaxEnabled;
   updateDealFinance('e',s.bonusRate!==undefined);
-  // Не пересчитываем маржу автоматом при открытии — загружаем сохранённое значение
-  // Пересчёт произойдёт только если пользователь сам изменит сумму/покупку/расходы
-  const isAV = (s.type || 'Наличные') === 'АВ';
-  const pw = document.getElementById('e-purchase-wrap');
-  const ew = document.getElementById('e-expense-wrap');
-  if (pw) pw.style.display = isAV ? 'none' : '';
-  if (ew) ew.style.display = isAV ? 'none' : '';
+  // Legacy non-AV records keep saved financial amounts until an explicit edit.
   document.getElementById('edit-modal').classList.add('on');
 }
 
@@ -2178,6 +2186,7 @@ async function saveEditSale() {
     updated.investorShare=Number(document.getElementById('e-investor-share').value||0);
     updated.bonus=updated.status==='Закрыта'?Number(document.getElementById('e-bonus').value||0):0;
   }
+  applyAVFinance(updated,before);
   if (!await saveDB(data => replaceSale(data, before, updated))) return;
   editRecord = clone(db.sales.find(s => s.id === updated.id) || updated);
   if (currentUser === 'boss') renderBossMetrics();

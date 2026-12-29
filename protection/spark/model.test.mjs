@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createRequire}from'node:module';import vm from 'node:vm';import fs from 'node:fs';
-import {view,differences,makeUpdates,equal}from'./model.mjs';
+import {view,differences,makeUpdates,equal,projectTeamSale}from'./model.mjs';
 const require=createRequire(import.meta.url),{convert}=require('./admin.cjs');
 const sale={id:'s1',mgr:'ilya',stockNo:'BM-001',sum:100,margin:20,type:'Безнал',status:'Закрыта',ts:1};
 test('Spark migration preserves financial fields, activity, plans and stable IDs',()=>{const legacy={sales:[sale],activity:[{mgr:'ilya',date:'2026-11-27',found:2}],plans:{'ilya_2026-11':{margin:30,av:1}}};const migrated=convert(legacy);assert.deepEqual(view(migrated.profiles),legacy);assert.equal(migrated.claims.stockNo['BM-001'].id,'s1');});
@@ -242,4 +242,39 @@ test('new investor sales default to levy for every manager and preserve manual a
   c.run('editRecord={bonusRate:15}');c.el('e-company').value='\u0422\u0440\u0438-\u0421';c.el('e-type').value='\u0411\u0435\u0437\u043d\u0430\u043b';c.el('e-tri-s-tax').checked=false;c.run('calcMarginAutoEdit()');assert.equal(c.el('e-tri-s-tax').checked,false);
  }
  const html=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');assert.ok(html.includes('id="s-company" onchange="calcMarginAuto(true)"'));assert.ok(html.includes('id="e-company" onchange="calcMarginAutoEdit()"'));
+});
+
+test('all six managers save AV net of expenses without hidden bonus, purchase or personal debt',async()=>{
+ for(const id of ['ilya','filip','artg','arts','vlad','felix']){
+  const c=protectedPage();c.run(`currentUser='${id}';saveDB=async change=>{change(db);return true};renderMySales=()=>{};renderMyMetrics=()=>{};`);
+  for(const [field,value]of Object.entries({company:'АС-Три-С',sum:144000.55,purchase:90000,expense:35000.15,reimburse:3000,'investor-share':1000,bonus:6000,type:'АВ',status:'Закрыта','ship-date':'2026-12-29',date:'2026-12-22'}))c.el('s-'+field).value=value;
+  c.el('s-tri-s-tax').checked=true;await c.run('saveSale()');
+  const saved=c.run('JSON.parse(JSON.stringify(db.sales[0]))');
+  assert.equal(saved.margin,109000.40);assert.equal(saved.expense,35000.15);assert.equal(saved.sum,144000.55);
+  for(const field of ['purchase','bonus','investorShare','reimburse'])assert.equal(saved[field],0,field);
+  assert.equal(saved.bonusRate,undefined);assert.equal(saved.triSTaxEnabled,undefined);
+  assert.equal(c.run('avNetAmount(100.01,200.02)'),-100.01);
+ }
+});
+test('editing legacy AV recalculates net and preserves payment history, dates and reimbursement entries',async()=>{
+ const c=protectedPage();c.run(`currentUser='ilya';db.sales=[{id:'legacy-av',mgr:'ilya',company:'АС',type:'АВ',status:'Закрыта',date:'2026-12-22',shipDate:'2026-12-28',sum:144000,expense:0,margin:144000,bonus:1000,bonusPaidAmount:1000,bonusPaidAt:123,reimburse:3000,reimbursed:true,investorShare:0,bonusComm:'Historical',ts:1}];saveDB=async change=>{change(db);return true};openEditModal(saleHandle(db.sales[0]));`);
+ assert.equal(c.el('e-expense-wrap').style.display,'');assert.equal(c.el('e-sum-label').textContent,'Сумма АВ, ₽');
+ for(const field of ['purchase','reimburse','reimbursed','bonus','bonus-comm','rate','gross','investor-share','margin'])assert.equal(c.el('e-'+field+'-wrap').style.display,'none',field);
+ c.el('e-expense').value=35000;c.run('calcMarginAutoEdit()');assert.equal(Number(c.el('e-av-net').value),109000);
+ await c.run('saveEditSale()');const saved=c.run('db.sales[0]');assert.equal(saved.margin,109000);assert.equal(saved.bonusRate,undefined);assert.equal(saved.bonus,1000);assert.equal(saved.bonusPaidAmount,1000);assert.equal(saved.bonusPaidAt,123);assert.equal(saved.reimburse,3000);assert.equal(saved.reimbursed,true);assert.equal(saved.shipDate,'2026-12-28');
+});
+test('AV type switches retain typed purchase/expenses and restore ordinary and investor finance controls',()=>{
+ const c=protectedPage(),moves=[];c.el('s-type-wrap').after=el=>moves.push(['type',el]);c.el('s-purchase-wrap').after=el=>moves.push(['purchase',el]);
+ for(const [field,value]of Object.entries({company:'АС-Три-С',type:'Безнал',sum:4400000,purchase:3700000,expense:257600,'bonus-rate':15}))c.el('s-'+field).value=value;
+ c.run('calcMarginAuto(true)');c.el('s-type').value='АВ';c.run('toggleAVFields()');
+ assert.equal(moves.at(-1)[0],'type');assert.equal(moves.at(-1)[1],c.el('s-date-wrap'));assert.equal(Number(c.el('s-av-net').value),4142400);assert.equal(c.el('s-tri-s-tax').checked,false);
+ c.el('s-type').value='Безнал';c.run('toggleAVFields()');assert.equal(moves.at(-1)[0],'purchase');assert.equal(c.el('s-sum-label').textContent,'Цена продажи, ₽');assert.equal(c.el('s-av-net-wrap').style.display,'none');assert.equal(c.el('s-reimburse-wrap').style.display,'');assert.equal(Number(c.el('s-purchase').value),3700000);assert.equal(Number(c.el('s-expense').value),257600);assert.equal(Number(c.el('s-margin').value),169320);assert.equal(c.el('s-tri-s-tax').checked,true);
+});
+test('saved AV net reaches personal, owner, shared metrics and their drill-downs exactly once',()=>{
+ const c=protectedPage();c.run(`currentMonth=()=> '2026-12';db.sales=[{id:'net-av',mgr:'ilya',company:'АС',type:'АВ',status:'Закрыта',date:'2026-12-22',shipDate:'2026-12-28',sum:144000,expense:35000,margin:109000,bonus:0}];`);
+ assert.equal(c.run("calcKpd('ilya','2026-12').marginAV"),109000);assert.equal(c.run("calcKpd('ilya','2026-12').margin"),0);assert.equal(c.run("calcKpd('ilya','2026-12').rev"),0);
+ const original=c.run('JSON.parse(JSON.stringify(db.sales[0]))'),projection=projectTeamSale(original);
+ c.context.shared={sales:[projection],activity:[],plans:{}};
+ assert.equal(c.run("teamFinanceMetric(shared,'av','2026-12').total"),109000);assert.equal(c.run("managerMetricDetails(db,'ilya','av','2026-12').total"),109000);
+ c.run('renderBossMetrics();showAVDeals()');assert.ok(c.el('boss-metrics').innerHTML.includes('109'));assert.ok(c.el('open-deals-content').innerHTML.includes('109'));
 });

@@ -8,7 +8,7 @@ function teamFinanceMetric(data,kind,month,now=Date.now()){
   if(['revenue','sales','margin'].includes(kind)){rows=normal;field=kind==='margin'?'margin':'sum';money=kind!=='sales';if(kind==='revenue'){rows=rows.filter(countsInTurnover);note='Прямые сделки «Три-С» и АВ в оборот не входят. Сделки «АС-Три-С» учитываются.';}}
   else if(kind==='marginKT')rows=normal.filter(s=>['КТ','БМ'].includes(s.company||'КТ'));
   else if(kind==='marginAS'){rows=normal.filter(s=>inMarginGroup(s,'АС'));note='Включает продажи АС и АС-Три-С, а также долю АС от сделок Три-С. Каждая сделка учтена один раз.';}
-  else if(kind==='av')rows=closed.filter(s=>s.type==='АВ');
+  else if(kind==='av'){rows=closed.filter(s=>s.type==='АВ');note='Чистая сумма АВ после расходов.';}
   else if(kind==='bonus'){rows=closed.filter(s=>Number(s.bonus||0)>0||Number(s.bonusPaidAmount||0)>0).map(s=>({...s,bonusDue:bonusDue(s)}));field='bonus';note='Все начисленные бонусы за период. Внутри — выплаченные и невыплаченные.';}
   else if(kind==='asShareFirst'||kind==='asShareSecond'){const half=kind==='asShareFirst'?'first':'second';rows=normal.filter(s=>isASInvestorSale(s)&&asShareInHalf(s,half)).map(s=>({...s,asShare:asInvestorShare(s)}));field='asShare';note='Доля АС = маржа инвесторской сделки, без вычитания бонуса и доли инвестора. По дате закрытия: '+(half==='first'?'1–14':'15–конец месяца')+'.';}
   else if(kind==='investor'){rows=closed.filter(s=>Number(s.investorShare||0)>0);field='investorShare';}

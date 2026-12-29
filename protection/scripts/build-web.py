@@ -40,7 +40,7 @@ s=s.replace("    tech: document.getElementById('e-tech').value,", "    tech: doc
 for prefix in ['s','e']:
  marker='<div class="fl span2"><label>Техника</label>' if prefix=='e' else '<div class="fl span2"><label>Техника</label>'
  # Insert immediately before the actual technique input's wrapping div.
- tag=re.search(r'<div class="fl span2"><label>Техника[^<]*</label><input[^>]+id="'+prefix+'-tech"[^>]*></div>',s)
+ tag=re.search(r'<div class="fl span2"(?: id="'+prefix+'-tech-wrap")?><label>Техника[^<]*</label><input[^>]+id="'+prefix+'-tech"[^>]*></div>',s)
  assert tag,prefix
  fields='<div class="fl"><label for="'+prefix+'-vin">VIN</label><input id="'+prefix+'-vin" maxlength="17" placeholder="17 символов"></div><div class="fl"><label for="'+prefix+'-stock-no">Внутренний номер машины</label><input id="'+prefix+'-stock-no" maxlength="80" placeholder="Укажите, если VIN неизвестен"></div>'
  s=s[:tag.start()]+fields+s[tag.start():]
