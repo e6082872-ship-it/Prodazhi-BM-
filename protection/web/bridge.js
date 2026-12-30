@@ -210,6 +210,7 @@ init=async function(){
         renderBossMetrics();renderBossRanking();renderAllSales();renderActivity();buildTeamGrid();
         if(openDealsView==='bonus'&&document.getElementById('open-deals-modal').classList.contains('on'))showBonusDeals();
         if(openDealsView==='stale'&&document.getElementById('open-deals-modal').classList.contains('on'))showStaleDeals();
+        if(openDealsView==='investor-tax'&&document.getElementById('open-deals-modal').classList.contains('on'))showInvestorTaxDeals();
       }else{renderMyMetrics(currentUser);renderDayHistory(currentUser);renderMySales(currentUser);}
     },30000);
   }catch{showProtectionMessage('Личный вход временно недоступен. Обновите страницу или обратитесь к руководителю.');}

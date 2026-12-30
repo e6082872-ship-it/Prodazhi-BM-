@@ -291,10 +291,33 @@ test('investor card shows the enabled monthly 1% separately without changing sha
  {company:'Три-С',shipDate:'2026-11-30',triSTaxEnabled:true}
  ].map((extra,i)=>({id:'excluded'+i,mgr:'ilya',company:'Три-С',type:'Безнал',status:'Закрыта',date:'2026-12-01',shipDate:'2026-12-22',sum:999999,margin:2,investorShare:2,...extra}))
  ];beforeTaxCard=JSON.stringify(db);renderBossMetrics();`);
- const html=c.el('boss-metrics').innerHTML,summary=html.match(/id="investor-tax-summary"[^>]*>([\s\S]*?)<\/div>/)[1];
+ const html=c.el('boss-metrics').innerHTML,summary=html.match(/id="investor-tax-summary"[^>]*>([\s\S]*?)<\/button>/)[1];
  assert.ok(summary.includes('287\u00a0634,57'),summary);assert.ok(summary.startsWith('Отдельно 1% Три-С:'));
  assert.equal(c.run('JSON.stringify(db)'),c.run('beforeTaxCard'));
  const investor=c.run('db.sales.filter(s=>s.status===\'Закрыта\' && (s.shipDate||s.date).startsWith(\'2026-12\') && s.investorShare>0).reduce((n,s)=>n+s.investorShare,0)');
  assert.ok(html.includes('₽'+Number(investor).toLocaleString('ru-RU')+'</div><div class="m-l">Доля инвестора'));
- c.run("currentMonth=()=> '2026-11';renderBossMetrics()");assert.ok(c.el('boss-metrics').innerHTML.match(/id="investor-tax-summary"[^>]*>([\s\S]*?)<\/div>/)[1].includes('9\u00a0999,99'));
+ c.run("currentMonth=()=> '2026-11';renderBossMetrics()");assert.ok(c.el('boss-metrics').innerHTML.match(/id="investor-tax-summary"[^>]*>([\s\S]*?)<\/button>/)[1].includes('9\u00a0999,99'));
+});
+
+test('1% drill-down reconciles each eligible deal to its card total, closing period and kopecks',()=>{
+ const c=protectedPage();c.run(`currentMonth=()=> '2026-12';db.sales=[
+ ...[4380000,2060000,4200000,4400000,13600000].map((sum,i)=>({id:'levy'+i,mgr:'ilya',company:i%2?'АС-Три-С':'Три-С',type:'Безнал',status:'Закрыта',date:'2026-11-01',shipDate:'2026-12-22',sum,triSTaxEnabled:true,investorShare:100})),
+ {id:'zero-profit',mgr:'filip',company:'Три-С',type:'Безнал',status:'Закрыта',date:'2026-12-01',sum:123456.78,triSTaxEnabled:true,investorShare:0},
+ ...[{triSTaxEnabled:false},{triSTaxEnabled:undefined},{company:'АС'},{type:'АВ'},{status:'В работе'},{shipDate:'2026-11-30'}].map((extra,i)=>({id:'skip'+i,mgr:'ilya',company:'Три-С',type:'Безнал',status:'Закрыта',date:'2026-12-01',shipDate:'2026-12-22',sum:999999,triSTaxEnabled:true,...extra}))
+ ];beforeLevyDetails=JSON.stringify(db);renderBossMetrics();`);
+ const details=c.run("investorTaxDetails('2026-12')");assert.equal(details.records.length,6);assert.deepEqual(Array.from(details.records.map(r=>r.tax)),[43800,20600,42000,44000,136000,1234.57]);assert.equal(details.total,287634.57);
+ assert.equal(c.run("investorTaxDetails('2026-11').total"),9999.99);assert.equal(c.run("investorTaxDetails('2027-01').records.length"),0);assert.equal(c.run("investorTaxDetails('all').total"),297634.56);
+ assert.ok(c.el('boss-metrics').innerHTML.includes('287\u00a0634,57'));assert.equal(c.run('JSON.stringify(db)'),c.run('beforeLevyDetails'));
+});
+test('1% button stops the investor-card click and opens an escaped read-only breakdown for owner',()=>{
+ const c=protectedPage();c.context.api={getIdentity:()=>({profile:'boss'})};let stopped=0;c.context.event={stopPropagation(){stopped++;}};
+ c.run(`secureAuth=api;currentUser='boss';currentMonth=()=> '2026-12';db.sales=[{id:'one',mgr:'filip',company:'АС-Три-С',type:'Безнал',status:'Закрыта',date:'2026-12-12',sum:4200000,triSTaxEnabled:true,investorShare:100,client:'<img src=x onerror=alert(1)>',tech:'Truck <script>'}];beforeReadOnlyLevy=JSON.stringify(db);renderBossMetrics();`);
+ const button=c.el('boss-metrics').innerHTML.match(/<button[^>]*id="investor-tax-summary"[\s\S]*?<\/button>/)[0],onclick=button.match(/onclick="([^"]+)"/)[1];c.run(onclick);
+ assert.equal(stopped,1);assert.equal(c.run('openDealsView'),'investor-tax');const html=c.el('open-deals-content').innerHTML;
+ for(const value of ['Цена продажи','Нагрузка 1%','4\u00a0200\u00a0000','42\u00a0000','АС-Три-С','Филипп','12.12'])assert.ok(html.includes(value),value);
+ assert.ok(html.includes('&lt;img'));assert.ok(!html.includes('<img'));assert.ok(!html.includes('<script>'));assert.equal(c.run('JSON.stringify(db)'),c.run('beforeReadOnlyLevy'));
+ c.run("currentMonth=()=> '2027-01';showInvestorTaxDeals()");assert.ok(c.el('open-deals-content').innerHTML.includes('Итого 1%: ₽0'));assert.ok(c.el('open-deals-content').innerHTML.includes('Сделок с включённой нагрузкой 1% за этот период нет.'));
+});
+test('1% breakdown requires the authenticated owner even when invoked directly',()=>{
+ for(const profile of [null,'ilya']){const c=protectedPage();c.context.api={getIdentity:()=>profile?{profile}:null};c.run("secureAuth=api;currentUser='boss';investorTaxDetails=()=>{throw Error('Must not read financial details');};showInvestorTaxDeals()");assert.ok(c.el('protection-message').textContent.includes('руководителю'));assert.ok(!c.el('open-deals-content').innerHTML);}
 });

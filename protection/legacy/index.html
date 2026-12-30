@@ -1210,7 +1210,7 @@ function renderBossMetrics() {
   const reimburseTotal = reimburseDeals.reduce((s,x) => s + Number(x.reimburse||0), 0);
   const investorDeals = filterSalesByMonth(db.sales.filter(s => s.status === 'Закрыта' && Number(s.investorShare||0) > 0), m);
   const investorTotal = investorDeals.reduce((s,x) => s + Number(x.investorShare||0), 0);
-  const investorTaxTotal = closed.reduce((cents,s) => cents + Math.round(triSTaxAmount(saleCompany(s),s.type,s.sum,s.triSTaxEnabled)*100), 0)/100;
+  const investorTaxTotal = investorTaxDetails(m).total;
   document.getElementById('boss-metrics').innerHTML = `
     <div class="m"><div class="m-v">₽${fmt(totalRev)}</div><div class="m-l">Оборот</div></div>
     <div class="m" onclick="showMarginDeals(null)" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">${totalCnt}</div><div class="m-l">Продаж закрыто</div><div class="m-s" style="color:#378ADD">↗ нажмите</div></div>
@@ -1224,7 +1224,7 @@ function renderBossMetrics() {
     <div class="m" onclick="showBonusDeals(null)" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(totalBonus)}</div><div class="m-l">Бонусы всего</div><div class="m-s" style="color:#378ADD">Начислено за месяц · ↗ нажмите</div></div>
     ${reimburseTotal > 0 ? `<div class="m" onclick="showReimburseDeals()" style="cursor:pointer;border:2px solid #f0a500;border-radius:10px;background:#fff8ea;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v" style="color:#b8860b">₽${fmt(reimburseTotal)}</div><div class="m-l" style="color:#b8860b">К возврату менеджерам</div><div class="m-s" style="color:#b8860b">${reimburseDeals.length} записей · ↗ нажмите</div></div>` : ''}
     ${['first','second'].map(half=>{const deals=filterSalesByMonth(db.sales.filter(s=>s.status==='Закрыта'&&isASInvestorSale(s)&&asShareInHalf(s,half)),m);const amount=deals.reduce((n,s)=>n+asInvestorShare(s),0);return `<div class="m" onclick="showASShareDeals('${half}')" style="cursor:pointer;border:1px solid #e0e0e0"><div class="m-v">₽${fmt(amount)}</div><div class="m-l">Оплата доли АС ${half==='first'?'до 15':'с 15'}</div><div class="m-s">${half==='first'?'Закрыты 1–14':'Закрыты 15–конец месяца'} · ${deals.length} сделок</div></div>`;}).join('')}
-    ${investorTotal > 0 ? `<div class="m" onclick="showInvestorDeals()" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(investorTotal)}</div><div class="m-l">Доля инвестора</div><div class="m-s" style="color:#378ADD">${investorDeals.length} сделок · ↗ нажмите</div><div class="m-s" id="investor-tax-summary" style="margin-top:8px;color:#526373" title="Сумма нагрузки по закрытым Три-С и АС-Три-С с включённой галочкой за выбранный период. Показана отдельно от доли инвестора.">Отдельно 1% Три-С: <strong>₽${investorTaxTotal.toLocaleString('ru-RU',{maximumFractionDigits:2})}</strong></div></div>` : ''}
+    ${investorTotal > 0 ? `<div class="m" onclick="showInvestorDeals()" style="cursor:pointer;border:1px solid #e0e0e0;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.1)'" onmouseout="this.style.boxShadow=''"><div class="m-v">₽${fmt(investorTotal)}</div><div class="m-l">Доля инвестора</div><div class="m-s" style="color:#378ADD">${investorDeals.length} сделок · ↗ нажмите</div><button type="button" class="btn" id="investor-tax-summary" onclick="event.stopPropagation();showInvestorTaxDeals()" style="display:block;width:100%;margin-top:8px;white-space:normal;color:#185FA5" aria-haspopup="dialog" aria-controls="open-deals-modal" title="Показать 1% по каждой закрытой сделке за выбранный период">Отдельно 1% Три-С: <strong>₽${investorTaxTotal.toLocaleString('ru-RU',{maximumFractionDigits:2})}</strong> · ↗ нажмите</button></div>` : ''}
   `;
 }
 
@@ -2023,6 +2023,23 @@ function showStaleDeals() {
       </tr>`;
     }).join('') + '</tbody></table></div>';
   }
+  document.getElementById('open-deals-modal').classList.add('on');
+}
+
+function investorTaxDetails(month){
+  const records=filterSalesByMonth(db.sales.filter(s=>s.status==='Закрыта'&&s.type!=='АВ'&&['Три-С','АС-Три-С'].includes(saleCompany(s))&&s.triSTaxEnabled===true),month)
+    .map(s=>({sale:s,tax:triSTaxAmount(saleCompany(s),s.type,s.sum,s.triSTaxEnabled)}))
+    .sort((a,b)=>saleDate(b.sale).localeCompare(saleDate(a.sale))||String(a.sale.id||'').localeCompare(String(b.sale.id||'')));
+  return {records,total:records.reduce((cents,row)=>cents+Math.round(row.tax*100),0)/100};
+}
+function showInvestorTaxDeals(){
+  if(secureAuth?.getIdentity()?.profile!=='boss'||currentUser!=='boss'){showProtectionMessage('Расшифровка 1% доступна руководителю.');return;}
+  openDealsView='investor-tax';
+  const month=currentMonth(),details=investorTaxDetails(month),money=n=>'₽'+Number(n||0).toLocaleString('ru-RU',{maximumFractionDigits:2}),e=safeText;
+  const period=month&&month!=='all'?new Date(month+'-01T12:00:00').toLocaleDateString('ru-RU',{month:'long',year:'numeric'}):'Все периоды';
+  document.getElementById('open-deals-modal').querySelector('.modal-title span').textContent='Нагрузка Три-С 1% — по сделкам';
+  document.getElementById('open-deals-content').innerHTML=`<p style="margin-bottom:10px">${e(period)} · ${details.records.length} сделок</p><p style="margin-bottom:10px"><strong>Итого 1%: ${e(money(details.total))}</strong></p><p style="margin-bottom:12px;color:#526373">Только закрытые Три-С и АС-Три-С с включённой галочкой 1%. Сумма показана отдельно от доли инвестора. Период — по дате продажи / отгрузки, при её отсутствии — по дате сделки.</p>`+
+    (!details.records.length?'<div class="empty">Сделок с включённой нагрузкой 1% за этот период нет.</div>':`<div style="overflow-x:auto"><table style="table-layout:auto;min-width:740px"><thead><tr><th>Дата закрытия</th><th>Компания</th><th>Менеджер</th><th>Клиент</th><th>Техника</th><th>Цена продажи</th><th>Нагрузка 1%</th></tr></thead><tbody>${details.records.map(({sale:s,tax})=>`<tr><td>${e(fmtDate(saleDate(s)))}</td><td>${e(saleCompany(s))}</td><td>${e(mgrById(s.mgr)?.name||s.mgr)}</td><td>${e(s.client||'—')}</td><td>${e(s.tech||'—')}</td><td style="white-space:nowrap">${e(money(s.sum))}</td><td style="white-space:nowrap">${e(money(tax))}</td></tr>`).join('')}</tbody></table></div>`);
   document.getElementById('open-deals-modal').classList.add('on');
 }
 
