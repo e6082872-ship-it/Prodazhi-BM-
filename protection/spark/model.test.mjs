@@ -278,3 +278,23 @@ test('saved AV net reaches personal, owner, shared metrics and their drill-downs
  assert.equal(c.run("teamFinanceMetric(shared,'av','2026-12').total"),109000);assert.equal(c.run("managerMetricDetails(db,'ilya','av','2026-12').total"),109000);
  c.run('renderBossMetrics();showAVDeals()');assert.ok(c.el('boss-metrics').innerHTML.includes('109'));assert.ok(c.el('open-deals-content').innerHTML.includes('109'));
 });
+
+test('investor card shows the enabled monthly 1% separately without changing shares or financial records',()=>{
+ const c=protectedPage();c.run(`currentMonth=()=> '2026-12';db.sales=[
+ ...[4380000,2060000,4200000,4400000,13600000].map((sum,i)=>({id:'tax'+i,mgr:'ilya',company:i%2?'АС-Три-С':'Три-С',type:'Безнал',status:'Закрыта',date:'2026-11-01',shipDate:'2026-12-22',sum,triSTaxEnabled:true,margin:100,investorShare:100,bonus:10})),
+ {mgr:'ilya',company:'Три-С',type:'Безнал',status:'Закрыта',date:'2026-12-10',sum:123456.78,triSTaxEnabled:true,investorShare:0,margin:0},
+ ...[
+ {company:'Три-С',triSTaxEnabled:false},{company:'Три-С'},
+ {company:'АС',triSTaxEnabled:true},{company:'КТ',triSTaxEnabled:true},
+ {company:'Три-С',type:'АВ',triSTaxEnabled:true},
+ {company:'Три-С',status:'В работе',triSTaxEnabled:true},
+ {company:'Три-С',shipDate:'2026-11-30',triSTaxEnabled:true}
+ ].map((extra,i)=>({id:'excluded'+i,mgr:'ilya',company:'Три-С',type:'Безнал',status:'Закрыта',date:'2026-12-01',shipDate:'2026-12-22',sum:999999,margin:2,investorShare:2,...extra}))
+ ];beforeTaxCard=JSON.stringify(db);renderBossMetrics();`);
+ const html=c.el('boss-metrics').innerHTML,summary=html.match(/id="investor-tax-summary"[^>]*>([\s\S]*?)<\/div>/)[1];
+ assert.ok(summary.includes('287\u00a0634,57'),summary);assert.ok(summary.startsWith('Отдельно 1% Три-С:'));
+ assert.equal(c.run('JSON.stringify(db)'),c.run('beforeTaxCard'));
+ const investor=c.run('db.sales.filter(s=>s.status===\'Закрыта\' && (s.shipDate||s.date).startsWith(\'2026-12\') && s.investorShare>0).reduce((n,s)=>n+s.investorShare,0)');
+ assert.ok(html.includes('₽'+Number(investor).toLocaleString('ru-RU')+'</div><div class="m-l">Доля инвестора'));
+ c.run("currentMonth=()=> '2026-11';renderBossMetrics()");assert.ok(c.el('boss-metrics').innerHTML.match(/id="investor-tax-summary"[^>]*>([\s\S]*?)<\/div>/)[1].includes('9\u00a0999,99'));
+});
